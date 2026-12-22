@@ -50,65 +50,87 @@ Enum notification_status {
   cancelled
 }
 
-Table users {
-  id bigint [pk, increment]
-  name varchar(255) [not null]
-  email varchar(255) [unique, not null]
-  email_verified_at timestamp
-  password varchar(255) [not null]
-  role user_role [not null]
-  phone varchar(20)
-  photo varchar(255)
-  bio text
-  is_active boolean [not null, default: true]
-  remember_token varchar(100)
-  two_factor_secret text
-  two_factor_recovery_codes text
-  two_factor_confirmed_at timestamp
-  created_at timestamp
-  updated_at timestamp
+Table files {
+  id bigint [pk, increment, note: 'ID unik berkas.']
+  original_name varchar(255) [not null, note: 'Nama asli berkas saat diunggah.']
+  disk varchar(50) [not null, note: 'Nama penyimpanan tempat berkas disimpan.']
+  path varchar(512) [not null, note: 'Lokasi relatif berkas di dalam penyimpanan.']
+  mime_type varchar(127) [not null, note: 'Jenis MIME yang terdeteksi dari isi berkas.']
+  extension varchar(20) [note: 'Ekstensi berkas tanpa titik, jika tersedia.']
+  size_bytes bigint [not null, check: `size_bytes >= 0`, note: 'Ukuran berkas dalam byte.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
-  Note: 'Hanya admin dan mentor memiliki akun. Identitas pemesan disimpan pada pesanan.'
+  indexes {
+    (disk, path) [unique]
+  }
+
+  Note: 'Metadata dan lokasi semua unggahan. Simpan bukti pembayaran dan pengembalian dana di penyimpanan privat.'
+}
+
+Table users {
+  id bigint [pk, increment, note: 'ID unik akun.']
+  name varchar(255) [not null, note: 'Nama lengkap admin atau mentor.']
+  email varchar(255) [unique, not null, note: 'Alamat email untuk masuk ke akun.']
+  email_verified_at timestamp [note: 'Waktu alamat email diverifikasi.']
+  password varchar(255) [not null, note: 'Hash kata sandi akun.']
+  role user_role [not null, note: 'Hak akses akun sebagai admin atau mentor.']
+  phone varchar(20) [note: 'Nomor telepon pemilik akun.']
+  photo_file_id bigint [ref: > files.id, note: 'Berkas foto profil.']
+  is_active boolean [not null, default: true, note: 'Menentukan apakah akun dapat digunakan untuk masuk.']
+  remember_token varchar(100) [note: 'Token untuk mengingat sesi masuk.']
+  two_factor_secret text [note: 'Kunci rahasia autentikasi dua faktor yang terenkripsi.']
+  two_factor_recovery_codes text [note: 'Kode pemulihan terenkripsi untuk akses darurat.']
+  two_factor_confirmed_at timestamp [note: 'Waktu aktivasi autentikasi dua faktor dikonfirmasi.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
+
+  indexes {
+    (`CASE WHEN role = 'admin' THEN 1 END`) [unique, name: 'one_admin_account']
+  }
+
+  Note: 'Akun untuk satu admin dan para mentor. Identitas pemesan disimpan pada pesanan.'
 }
 
 Table subjects {
-  id bigint [pk, increment]
-  name varchar(150) [not null, unique]
-  description text
-  image varchar(255)
-  is_active boolean [not null, default: true]
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik mata pelajaran.']
+  name varchar(150) [not null, unique, note: 'Nama mata pelajaran dalam katalog.']
+  description text [note: 'Ringkasan materi yang dipelajari.']
+  image_file_id bigint [ref: > files.id, note: 'Berkas gambar mata pelajaran.']
+  is_active boolean [not null, default: true, note: 'Menentukan apakah mata pelajaran ditampilkan di katalog.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
+
+  Note: 'Daftar mata pelajaran untuk mengelompokkan paket belajar dan produk digital.'
 }
 
 Table course_packages {
-  id bigint [pk, increment]
-  subject_id bigint [not null, ref: > subjects.id]
-  name varchar(255) [not null]
-  description text
-  image varchar(255)
-  base_price bigint [not null, check: `base_price >= 0`]
-  included_students int [not null, check: `included_students > 0`]
-  extra_student_price bigint [not null, check: `extra_student_price >= 0`]
-  is_active boolean [not null, default: true]
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik paket belajar.']
+  subject_id bigint [not null, ref: > subjects.id, note: 'Mata pelajaran yang dicakup paket.']
+  name varchar(255) [not null, note: 'Nama paket yang ditampilkan kepada pemesan.']
+  description text [note: 'Rincian materi dan fasilitas paket.']
+  image_file_id bigint [ref: > files.id, note: 'Berkas gambar sampul paket.']
+  base_price bigint [not null, check: `base_price >= 0`, note: 'Harga dasar kelompok hingga jumlah peserta yang termasuk dalam paket.']
+  included_students int [not null, check: `included_students > 0`, note: 'Jumlah peserta yang sudah tercakup dalam harga dasar.']
+  extra_student_price bigint [not null, check: `extra_student_price >= 0`, note: 'Biaya per peserta di atas jumlah yang termasuk dalam paket.']
+  is_active boolean [not null, default: true, note: 'Menentukan apakah paket ditawarkan selama belum ada pesanan lunas.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   Note: 'Satu paket mencakup rangkaian pertemuan privat untuk satu kelompok. Admin menentukan jadwal sebelum paket dijual.'
 }
 
 Table course_sessions {
-  id bigint [pk, increment]
-  course_package_id bigint [not null, ref: > course_packages.id]
-  mentor_id bigint [not null, ref: > users.id]
-  session_number int [not null, check: `session_number > 0`]
-  title varchar(255)
-  starts_at datetime [not null]
-  ends_at datetime [not null]
-  meeting_url text
-  notes text
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik pertemuan.']
+  course_package_id bigint [not null, ref: > course_packages.id, note: 'Paket belajar yang memuat pertemuan ini.']
+  mentor_id bigint [not null, ref: > users.id, note: 'Akun mentor yang mengajar pertemuan ini.']
+  session_number int [not null, check: `session_number > 0`, note: 'Urutan pertemuan dalam paket.']
+  title varchar(255) [note: 'Topik pertemuan.']
+  starts_at datetime [not null, note: 'Waktu mulai pertemuan.']
+  ends_at datetime [not null, note: 'Waktu selesai pertemuan.']
+  notes text [note: 'Catatan pelaksanaan seperti lokasi atau ruangan.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   indexes {
     (course_package_id, session_number) [unique]
@@ -119,50 +141,64 @@ Table course_sessions {
     `ends_at > starts_at`
   }
 
-  Note: 'Satu mentor per pertemuan. Mentor hanya melihat jadwal miliknya untuk paket yang sudah dibayar.'
+  Note: 'Jadwal pertemuan tatap muka dengan satu mentor per sesi. Mentor hanya melihat jadwal miliknya untuk paket yang sudah dibayar.'
 }
 
 Table digital_products {
-  id bigint [pk, increment]
-  subject_id bigint [ref: > subjects.id]
-  name varchar(255) [not null]
-  description text
-  type product_type [not null]
-  image varchar(255)
-  price bigint [not null, check: `price >= 0`]
-  drive_url text [not null, note: 'Khusus admin untuk mengundang pembeli secara manual.']
-  is_active boolean [not null, default: true]
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik produk digital.']
+  subject_id bigint [ref: > subjects.id, note: 'Mata pelajaran terkait, jika ada.']
+  name varchar(255) [not null, note: 'Nama produk dalam katalog.']
+  description text [note: 'Ringkasan isi produk digital.']
+  type product_type [not null, note: 'Format materi yang dijual, video atau PDF.']
+  image_file_id bigint [ref: > files.id, note: 'Berkas gambar sampul produk.']
+  price bigint [not null, check: `price >= 0`, note: 'Harga jual produk dalam rupiah.']
+  drive_url text [not null, note: 'Tautan Google Drive yang digunakan admin untuk memberikan akses secara manual.']
+  is_active boolean [not null, default: true, note: 'Menentukan apakah produk tersedia untuk dibeli.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
+
+  Note: 'Katalog video dan PDF yang aksesnya diberikan melalui Google Drive setelah pembayaran disetujui.'
+}
+
+Table bank_accounts {
+  id bigint [pk, increment, note: 'ID rekening tujuan transfer.']
+  bank_name varchar(100) [not null, note: 'Nama bank penerima transfer.']
+  account_number varchar(50) [not null, note: 'Nomor rekening dalam bentuk teks agar nol di depan tetap tersimpan.']
+  account_holder varchar(255) [not null, note: 'Nama pemilik rekening untuk dicocokkan sebelum transfer.']
+  is_active boolean [not null, default: true, note: 'Hanya rekening aktif yang dapat dipilih untuk pesanan baru.']
+  created_at timestamp [note: 'Waktu rekening ditambahkan.']
+  updated_at timestamp [note: 'Waktu perubahan terakhir.']
+
+  Note: 'Admin mengelola rekening tujuan kursus dan produk digital. Pertahankan identitas rekening yang sudah dipakai. Nonaktifkan rekening lama dan tambahkan rekening baru untuk penggantian.'
 }
 
 Table orders {
-  id bigint [pk, increment]
-  order_number varchar(40) [not null, unique]
-  course_package_id bigint [ref: > course_packages.id]
-  digital_product_id bigint [ref: > digital_products.id]
-  customer_name varchar(255) [not null]
-  customer_email varchar(255) [not null]
-  customer_whatsapp varchar(20)
+  id bigint [pk, increment, note: 'ID unik pesanan.']
+  order_number varchar(40) [not null, unique, note: 'Nomor referensi unik untuk pelacakan transaksi.']
+  bank_account_id bigint [not null, ref: > bank_accounts.id, note: 'Rekening tujuan yang dipilih pembeli untuk pembayaran ini.']
+  course_package_id bigint [ref: > course_packages.id, note: 'Paket yang dibeli, kosong untuk produk digital.']
+  digital_product_id bigint [ref: > digital_products.id, note: 'Produk yang dibeli, kosong untuk paket belajar.']
+  customer_name varchar(255) [not null, note: 'Nama pembeli atau perwakilan kelompok.']
+  customer_email varchar(255) [not null, note: 'Alamat penerima kuitansi dan undangan Google Drive untuk produk digital.']
+  customer_whatsapp varchar(20) [note: 'Nomor penerima konfirmasi dan pengingat, wajib untuk paket belajar.']
 
   // Nama dan harga saat pemesanan tetap tersimpan saat katalog berubah.
-  item_name varchar(255) [not null]
-  student_count int
-  base_price bigint [not null, check: `base_price >= 0`]
-  included_students int
-  extra_student_price bigint
-  total_price bigint [not null, check: `total_price >= 0`]
+  item_name varchar(255) [not null, note: 'Nama paket atau produk saat dipesan.']
+  student_count int [note: 'Jumlah seluruh peserta dalam kelompok.']
+  base_price bigint [not null, check: `base_price >= 0`, note: 'Harga dasar paket atau harga produk saat dipesan.']
+  included_students int [note: 'Jumlah peserta yang tercakup dalam harga dasar saat dipesan.']
+  extra_student_price bigint [note: 'Tarif per peserta tambahan saat dipesan.']
+  total_price bigint [not null, check: `total_price >= 0`, note: 'Jumlah yang harus ditransfer setelah memperhitungkan peserta tambahan.']
 
-  payment_proof varchar(255) [not null, note: 'Lokasi bukti transfer di penyimpanan privat.']
-  payment_submitted_at datetime [not null]
-  status order_status [not null, default: 'pending']
-  reviewed_by bigint [ref: > users.id]
-  reviewed_at datetime
-  rejection_reason text
-  access_code_hash varchar(64) [unique]
-  access_code_encrypted text
-  created_at timestamp
-  updated_at timestamp
+  payment_proof_file_id bigint [not null, ref: > files.id, note: 'Berkas bukti transfer yang diunggah pemesan untuk verifikasi manual.']
+  payment_submitted_at datetime [not null, note: 'Waktu pemesan menyerahkan bukti transfer.']
+  status order_status [not null, default: 'pending', note: 'Tahap verifikasi pembayaran atau pengembalian dana.']
+  reviewed_at datetime [note: 'Waktu admin memutuskan hasil verifikasi pembayaran.']
+  rejection_reason text [note: 'Alasan admin menolak bukti pembayaran.']
+  access_code_hash varchar(64) [unique, note: 'Hash untuk memeriksa kode akses jadwal tanpa login.']
+  access_code_encrypted text [note: 'Salinan terenkripsi kode akses untuk pengiriman ulang.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   indexes {
     (status, created_at)
@@ -181,23 +217,22 @@ Table orders {
 }
 
 Table schedule_changes {
-  id bigint [pk, increment]
-  course_session_id bigint [not null, ref: > course_sessions.id]
-  order_id bigint [not null, ref: > orders.id]
-  old_starts_at datetime [not null]
-  old_ends_at datetime [not null]
-  old_mentor_id bigint [not null, ref: > users.id]
-  new_starts_at datetime [not null]
-  new_ends_at datetime [not null]
-  new_mentor_id bigint [not null, ref: > users.id]
-  reason text [not null]
-  requested_by bigint [ref: > users.id, note: 'NULL jika diajukan pemesan dengan kode akses.']
-  status change_status [not null, default: 'pending']
-  reviewed_by bigint [ref: > users.id]
-  reviewed_at datetime
-  admin_notes text
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik perubahan jadwal.']
+  course_session_id bigint [not null, ref: > course_sessions.id, note: 'Pertemuan yang jadwalnya diubah.']
+  order_id bigint [not null, ref: > orders.id, note: 'Pesanan lunas yang terkait dengan pertemuan.']
+  old_starts_at datetime [not null, note: 'Waktu mulai sebelum perubahan.']
+  old_ends_at datetime [not null, note: 'Waktu selesai sebelum perubahan.']
+  old_mentor_id bigint [not null, ref: > users.id, note: 'Mentor sebelum perubahan.']
+  new_starts_at datetime [not null, note: 'Usulan waktu mulai pengganti.']
+  new_ends_at datetime [not null, note: 'Usulan waktu selesai pengganti.']
+  new_mentor_id bigint [not null, ref: > users.id, note: 'Mentor pada jadwal baru, dapat sama dengan sebelumnya.']
+  reason text [not null, note: 'Alasan pengajuan atau perubahan langsung.']
+  initiated_by_admin boolean [not null, note: 'Bernilai benar untuk perubahan langsung oleh admin dan salah untuk pengajuan pemesan.']
+  status change_status [not null, default: 'pending', note: 'Tahap persetujuan perubahan jadwal.']
+  reviewed_at datetime [note: 'Waktu admin memutuskan pengajuan atau menerapkan perubahan langsung.']
+  admin_notes text [note: 'Keterangan keputusan admin, termasuk alasan penolakan.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   indexes {
     (course_session_id, status)
@@ -209,53 +244,51 @@ Table schedule_changes {
     `old_ends_at > old_starts_at`
   }
 
-  Note: 'Satu perubahan per pertemuan milik pesanan lunas. Jadwal lama berlaku sampai admin menyetujui. Perubahan langsung oleh admin dicatat sebagai approved.'
+  Note: 'Riwayat pengajuan dan perubahan jadwal per pertemuan untuk pesanan lunas. Jadwal lama berlaku sampai admin menyetujui. Perubahan langsung oleh admin dicatat sebagai approved.'
 }
 
 Table refunds {
-  id bigint [pk, increment]
-  order_id bigint [not null, unique, ref: - orders.id]
-  amount bigint [not null, check: `amount > 0`]
-  reason text [not null]
-  refund_proof varchar(255) [not null]
-  refunded_by bigint [not null, ref: > users.id]
-  refunded_at datetime [not null]
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik pengembalian dana.']
+  order_id bigint [not null, unique, ref: - orders.id, note: 'Pesanan yang dananya dikembalikan.']
+  amount bigint [not null, check: `amount > 0`, note: 'Nominal yang ditransfer kembali dalam rupiah.']
+  reason text [not null, note: 'Alasan pengembalian dana.']
+  refund_proof_file_id bigint [not null, ref: > files.id, note: 'Berkas bukti transfer balik kepada pemesan.']
+  refunded_at datetime [not null, note: 'Waktu transfer pengembalian dana dilakukan.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   Note: 'Admin mencatat bukti transfer balik setelah mengembalikan dana penuh dan mengubah status pesanan menjadi refunded.'
 }
 
 Table drive_invitations {
-  id bigint [pk, increment]
-  order_id bigint [not null, unique, ref: - orders.id]
-  invited_email varchar(255) [not null]
-  invited_by bigint [not null, ref: > users.id]
-  invited_at datetime [not null]
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik undangan Google Drive.']
+  order_id bigint [not null, unique, ref: - orders.id, note: 'Pesanan produk digital yang sudah dibayar.']
+  invited_email varchar(255) [not null, note: 'Alamat email yang menerima akses Google Drive.']
+  invited_at datetime [not null, note: 'Waktu admin mengirim undangan Google Drive.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   Note: 'Pesanan digital lunas tanpa catatan undangan masih menunggu pemberian akses Google Drive oleh admin.'
 }
 
 Table notifications {
-  id bigint [pk, increment]
-  order_id bigint [not null, ref: > orders.id]
-  course_session_id bigint [ref: > course_sessions.id]
-  channel notification_channel [not null]
-  type notification_type [not null]
-  recipient varchar(255) [not null]
-  message_encrypted text [not null]
-  status notification_status [not null, default: 'pending']
-  scheduled_at datetime [not null]
-  sent_at datetime
-  provider varchar(50)
-  provider_message_id varchar(255)
-  deduplication_key varchar(255) [not null, unique]
-  attempts int [not null, default: 0]
-  error_message text
-  created_at timestamp
-  updated_at timestamp
+  id bigint [pk, increment, note: 'ID unik notifikasi.']
+  order_id bigint [not null, ref: > orders.id, note: 'Pesanan yang menjadi dasar pengiriman pesan.']
+  course_session_id bigint [ref: > course_sessions.id, note: 'Pertemuan terkait untuk pengingat atau perubahan jadwal.']
+  channel notification_channel [not null, note: 'Saluran pengiriman melalui WhatsApp atau email.']
+  type notification_type [not null, note: 'Peristiwa yang memicu pengiriman pesan.']
+  recipient varchar(255) [not null, note: 'Nomor WhatsApp atau alamat email tujuan.']
+  message_encrypted text [not null, note: 'Isi pesan terenkripsi untuk pengiriman dan percobaan ulang.']
+  status notification_status [not null, default: 'pending', note: 'Tahap pemrosesan dan hasil pengiriman pesan.']
+  scheduled_at datetime [not null, note: 'Waktu saat pesan dijadwalkan untuk dikirim.']
+  sent_at datetime [note: 'Waktu pesan berhasil dikirim.']
+  provider varchar(50) [note: 'Nama layanan pengiriman seperti Fonnte atau Gmail.']
+  provider_message_id varchar(255) [note: 'Nomor referensi pesan dari layanan pengiriman.']
+  deduplication_key varchar(255) [not null, unique, note: 'Kunci unik untuk mencegah pengiriman ganda atas peristiwa yang sama pada satu saluran.']
+  attempts int [not null, default: 0, note: 'Jumlah percobaan pengiriman termasuk pengiriman ulang.']
+  error_message text [note: 'Keterangan kegagalan pengiriman terakhir.']
+  created_at timestamp [note: 'Waktu pencatatan data.']
+  updated_at timestamp [note: 'Waktu terakhir data diperbarui.']
 
   indexes {
     (status, scheduled_at)
@@ -263,6 +296,10 @@ Table notifications {
   }
 
   Note: 'Kuitansi dan kode akses kursus dikirim melalui WhatsApp dan email. Pengingat WhatsApp dikirim 8 jam sebelum sesi atau segera jika tersisa kurang dari 8 jam dan sesi belum mulai. Batalkan pengingat lama saat jadwal berubah. Admin dapat mengirim ulang pesan gagal.'
+}
+
+TableGroup Storage {
+  files
 }
 
 TableGroup Authentication {
@@ -282,6 +319,7 @@ TableGroup Digital_Products {
 }
 
 TableGroup Transactions {
+  bank_accounts
   orders
   refunds
 }

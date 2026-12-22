@@ -1,0 +1,16 @@
+[[rules]]
+match = [
+  "bmad-advanced-elicitation", "bmad-brainstorming", "bmad-build*", "bmad-code-review",
+  "bmad-deep-recon", "bmad-facilitate", "bmad-forge-idea", "bmad-ingest",
+  "bmad-party-mode", "bmad-project-context", "bmad-qa-generate-e2e-tests",
+  "bmad-retrospective", "bmad-review", "bmad-walkthrough"
+]
+surface = "workflow"
+[rules.workflow]
+persistent_facts = ["Gunakan bahasa Indonesia untuk percakapan dan dokumentasi Neva Study. Pertahankan istilah teknis standar dan nama kode."]
+
+[[rules]]
+match = "bmad-agent-*"
+surface = "agent"
+[rules.agent]
+persistent_facts = ["Gunakan bahasa Indonesia untuk percakapan dan dokumentasi Neva Study. Pertahankan istilah teknis standar dan nama kode."]
