@@ -1,0 +1,291 @@
+Project neva_study {
+  Note: 'Manajemen kursus privat dan penjualan produk digital Neva Study. Nominal dalam rupiah, waktu dalam UTC.'
+}
+
+Enum user_role {
+  admin
+  mentor
+}
+
+Enum product_type {
+  video
+  pdf
+}
+
+Enum order_status {
+  pending
+  paid
+  rejected
+  refund_pending
+  refunded
+}
+
+Enum change_status {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+Enum notification_channel {
+  whatsapp
+  email
+}
+
+Enum notification_type {
+  payment_approved
+  payment_rejected
+  schedule_reminder
+  schedule_changed
+  schedule_rejected
+  refund_completed
+  drive_invited
+}
+
+Enum notification_status {
+  pending
+  processing
+  sent
+  failed
+  cancelled
+}
+
+Table users {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [unique, not null]
+  email_verified_at timestamp
+  password varchar(255) [not null]
+  role user_role [not null]
+  phone varchar(20)
+  photo varchar(255)
+  bio text
+  is_active boolean [not null, default: true]
+  remember_token varchar(100)
+  two_factor_secret text
+  two_factor_recovery_codes text
+  two_factor_confirmed_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Hanya admin dan mentor memiliki akun. Identitas pemesan disimpan pada pesanan.'
+}
+
+Table subjects {
+  id bigint [pk, increment]
+  name varchar(150) [not null, unique]
+  description text
+  image varchar(255)
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table course_packages {
+  id bigint [pk, increment]
+  subject_id bigint [not null, ref: > subjects.id]
+  name varchar(255) [not null]
+  description text
+  image varchar(255)
+  base_price bigint [not null, check: `base_price >= 0`]
+  included_students int [not null, check: `included_students > 0`]
+  extra_student_price bigint [not null, check: `extra_student_price >= 0`]
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Satu paket mencakup rangkaian pertemuan privat untuk satu kelompok. Admin menentukan jadwal sebelum paket dijual.'
+}
+
+Table course_sessions {
+  id bigint [pk, increment]
+  course_package_id bigint [not null, ref: > course_packages.id]
+  mentor_id bigint [not null, ref: > users.id]
+  session_number int [not null, check: `session_number > 0`]
+  title varchar(255)
+  starts_at datetime [not null]
+  ends_at datetime [not null]
+  meeting_url text
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (course_package_id, session_number) [unique]
+    (mentor_id, starts_at)
+  }
+
+  checks {
+    `ends_at > starts_at`
+  }
+
+  Note: 'Satu mentor per pertemuan. Mentor hanya melihat jadwal miliknya untuk paket yang sudah dibayar.'
+}
+
+Table digital_products {
+  id bigint [pk, increment]
+  subject_id bigint [ref: > subjects.id]
+  name varchar(255) [not null]
+  description text
+  type product_type [not null]
+  image varchar(255)
+  price bigint [not null, check: `price >= 0`]
+  drive_url text [not null, note: 'Khusus admin untuk mengundang pembeli secara manual.']
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table orders {
+  id bigint [pk, increment]
+  order_number varchar(40) [not null, unique]
+  course_package_id bigint [ref: > course_packages.id]
+  digital_product_id bigint [ref: > digital_products.id]
+  customer_name varchar(255) [not null]
+  customer_email varchar(255) [not null]
+  customer_whatsapp varchar(20)
+
+  // Nama dan harga saat pemesanan tetap tersimpan saat katalog berubah.
+  item_name varchar(255) [not null]
+  student_count int
+  base_price bigint [not null, check: `base_price >= 0`]
+  included_students int
+  extra_student_price bigint
+  total_price bigint [not null, check: `total_price >= 0`]
+
+  payment_proof varchar(255) [not null, note: 'Lokasi bukti transfer di penyimpanan privat.']
+  payment_submitted_at datetime [not null]
+  status order_status [not null, default: 'pending']
+  reviewed_by bigint [ref: > users.id]
+  reviewed_at datetime
+  rejection_reason text
+  access_code_hash varchar(64) [unique]
+  access_code_encrypted text
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (status, created_at)
+    customer_email
+    (`CASE WHEN status = 'paid' THEN course_package_id END`) [unique, name: 'one_paid_order_per_package']
+  }
+
+  checks {
+    `(course_package_id IS NOT NULL AND digital_product_id IS NULL) OR (course_package_id IS NULL AND digital_product_id IS NOT NULL)` [name: 'one_item_per_order']
+    `course_package_id IS NULL OR (student_count IS NOT NULL AND student_count > 0 AND customer_whatsapp IS NOT NULL AND included_students IS NOT NULL AND included_students > 0 AND extra_student_price IS NOT NULL AND extra_student_price >= 0)` [name: 'course_order_details']
+    `digital_product_id IS NULL OR (student_count IS NULL AND included_students IS NULL AND extra_student_price IS NULL AND total_price = base_price)` [name: 'digital_order_details']
+    `course_package_id IS NULL OR total_price = base_price + CASE WHEN student_count > included_students THEN (student_count - included_students) * extra_student_price ELSE 0 END` [name: 'course_order_total']
+  }
+
+  Note: 'Satu transfer penuh per pesanan. Hanya status paid yang mengunci paket. Transfer valid lain untuk paket yang sudah terjual masuk refund_pending. Bukti tidak valid ditolak.'
+}
+
+Table schedule_changes {
+  id bigint [pk, increment]
+  course_session_id bigint [not null, ref: > course_sessions.id]
+  order_id bigint [not null, ref: > orders.id]
+  old_starts_at datetime [not null]
+  old_ends_at datetime [not null]
+  old_mentor_id bigint [not null, ref: > users.id]
+  new_starts_at datetime [not null]
+  new_ends_at datetime [not null]
+  new_mentor_id bigint [not null, ref: > users.id]
+  reason text [not null]
+  requested_by bigint [ref: > users.id, note: 'NULL jika diajukan pemesan dengan kode akses.']
+  status change_status [not null, default: 'pending']
+  reviewed_by bigint [ref: > users.id]
+  reviewed_at datetime
+  admin_notes text
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (course_session_id, status)
+    (status, created_at)
+  }
+
+  checks {
+    `new_ends_at > new_starts_at`
+    `old_ends_at > old_starts_at`
+  }
+
+  Note: 'Satu perubahan per pertemuan milik pesanan lunas. Jadwal lama berlaku sampai admin menyetujui. Perubahan langsung oleh admin dicatat sebagai approved.'
+}
+
+Table refunds {
+  id bigint [pk, increment]
+  order_id bigint [not null, unique, ref: - orders.id]
+  amount bigint [not null, check: `amount > 0`]
+  reason text [not null]
+  refund_proof varchar(255) [not null]
+  refunded_by bigint [not null, ref: > users.id]
+  refunded_at datetime [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Admin mencatat bukti transfer balik setelah mengembalikan dana penuh dan mengubah status pesanan menjadi refunded.'
+}
+
+Table drive_invitations {
+  id bigint [pk, increment]
+  order_id bigint [not null, unique, ref: - orders.id]
+  invited_email varchar(255) [not null]
+  invited_by bigint [not null, ref: > users.id]
+  invited_at datetime [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Pesanan digital lunas tanpa catatan undangan masih menunggu pemberian akses Google Drive oleh admin.'
+}
+
+Table notifications {
+  id bigint [pk, increment]
+  order_id bigint [not null, ref: > orders.id]
+  course_session_id bigint [ref: > course_sessions.id]
+  channel notification_channel [not null]
+  type notification_type [not null]
+  recipient varchar(255) [not null]
+  message_encrypted text [not null]
+  status notification_status [not null, default: 'pending']
+  scheduled_at datetime [not null]
+  sent_at datetime
+  provider varchar(50)
+  provider_message_id varchar(255)
+  deduplication_key varchar(255) [not null, unique]
+  attempts int [not null, default: 0]
+  error_message text
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (status, scheduled_at)
+    (order_id, type)
+  }
+
+  Note: 'Kuitansi dan kode akses kursus dikirim melalui WhatsApp dan email. Pengingat WhatsApp dikirim 8 jam sebelum sesi atau segera jika tersisa kurang dari 8 jam dan sesi belum mulai. Batalkan pengingat lama saat jadwal berubah. Admin dapat mengirim ulang pesan gagal.'
+}
+
+TableGroup Authentication {
+  users
+}
+
+TableGroup Course_Management {
+  subjects
+  course_packages
+  course_sessions
+  schedule_changes
+}
+
+TableGroup Digital_Products {
+  digital_products
+  drive_invitations
+}
+
+TableGroup Transactions {
+  orders
+  refunds
+}
+
+TableGroup Communication {
+  notifications
+}
