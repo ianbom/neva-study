@@ -3,7 +3,7 @@ import {
     createContext,
     useContext,
     useState,
-    useEffect,
+    useLayoutEffect,
     type ReactNode,
 } from 'react';
 import { toast } from 'sonner';
@@ -93,27 +93,26 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     const query = new URL(url, 'https://neva.test').searchParams;
     const [page, title] =
         items.find(([key]) => key === query.get('page')) ?? items[0];
-    const [data, setData] = useState<Data | null>(null);
-    useEffect(() => {
-        let demo = createDemo();
+    const [data, setData] = useState(createDemo);
+    useLayoutEffect(() => {
         try {
             const cached = sessionStorage.getItem(storage);
             if (cached) {
-                const saved: Data = JSON.parse(cached);
-                if (
+                const saved: Data | null = JSON.parse(cached);
+                if (!saved) return;
+                setData((demo) =>
                     Object.keys(demo).every((key) =>
                         Array.isArray(saved[key as keyof Data]),
                     )
-                )
-                    demo = saved;
+                        ? saved
+                        : demo,
+                );
             }
         } catch {
             /* Data demo awal tetap bisa dipakai. */
         }
-        setData(demo);
     }, [storage]);
     function save(update: (draft: Data) => void, message: string) {
-        if (!data) return;
         const next = structuredClone(data);
         update(next);
         setData(next);
@@ -133,15 +132,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         }
         toast.success(message);
     }
-    if (!data)
-        return (
-            <div
-                role="status"
-                className="animate-pulse p-6 text-sm text-muted-foreground"
-            >
-                Memuat Neva Study…
-            </div>
-        );
     return (
         <Admin.Provider
             value={{

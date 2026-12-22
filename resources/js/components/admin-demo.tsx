@@ -61,12 +61,30 @@ export function Portrait({
 }
 
 export const activity = [
-    [1, 'Emma Carter', 'created a new order', '#ORD-7241', '2 min ago'],
-    [12, 'Liam Nguyen', 'upgraded to', 'Enterprise plan', '18 min ago'],
-    [5, 'Olivia Patel', 'left a review on', 'Pulse Watch', '1 hour ago'],
-    [13, 'Noah Kim', 'requested a refund for', '#ORD-7188', '3 hours ago'],
-    [9, 'Ava Brooks', 'invited a teammate to', 'Vertex Labs', '5 hours ago'],
-    [15, 'Ethan Silva', 'completed onboarding', '', 'Yesterday'],
+    [1, 'Anisa Putri', 'memesan', 'Modul Keuangan', '2 menit lalu'],
+    [
+        12,
+        'Bagas Pratama',
+        'mengajukan perubahan jadwal',
+        'Statistika Bisnis',
+        '18 menit lalu',
+    ],
+    [
+        5,
+        'Citra Lestari',
+        'mengunggah bukti transfer untuk',
+        '#ORD-7102',
+        '1 jam lalu',
+    ],
+    [13, 'Admin', 'mencatat refund untuk', '#ORD-7114', '3 jam lalu'],
+    [
+        9,
+        'Admin',
+        'memberikan akses Drive untuk',
+        'Video Statistika',
+        '5 jam lalu',
+    ],
+    [15, 'Fajar Ramadhan', 'memesan', 'Paket Statistika', 'Kemarin'],
 ] as const;
 
 export function ActivityText({ entry }: { entry: (typeof activity)[number] }) {

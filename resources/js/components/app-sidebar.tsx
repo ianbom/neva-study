@@ -28,7 +28,7 @@ export function AppSidebar({
         <Sidebar variant={variant} collapsible={collapsible}>
             <SidebarHeader>
                 <button
-                    aria-label="Neva Study"
+                    aria-label="NAVA Study"
                     className={cn(
                         'flex h-12 items-center gap-2 rounded-md p-2 text-left text-sm hover:bg-sidebar-accent',
                         compact && 'size-8 p-0',
@@ -49,7 +49,7 @@ export function AppSidebar({
                     {!compact && (
                         <span className="grid leading-tight">
                             <span className="font-semibold tracking-tight">
-                                Neva Study
+                                NAVA Study
                             </span>
                             <span className="text-xs text-muted-foreground">
                                 Admin Panel

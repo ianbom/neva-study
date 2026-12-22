@@ -360,7 +360,7 @@ function CatalogForm({ current }: { current?: Course | Product }) {
                     (digital ? 'Produk Digital' : 'Paket Belajar')
                 }
                 description={
-                    'Lengkapi informasi ' + label + ' untuk katalog Neva Study.'
+                    'Lengkapi informasi ' + label + ' untuk katalog NAVA Study.'
                 }
             >
                 {buttons}

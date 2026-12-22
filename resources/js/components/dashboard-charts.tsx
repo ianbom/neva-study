@@ -36,15 +36,15 @@ const monthly = [
     [46800, 16800],
     [52400, 19200],
 ].map(([revenue, profit], i) => ({
-    month: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[i],
+    month: 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')[i],
     revenue,
     profit,
 }));
 const traffic = [
-    { name: 'Organic', value: 4820 },
-    { name: 'Direct', value: 3210 },
-    { name: 'Referral', value: 2140 },
-    { name: 'Social', value: 1680 },
+    { name: 'Pencarian', value: 4820 },
+    { name: 'Langsung', value: 3210 },
+    { name: 'Rujukan', value: 2140 },
+    { name: 'Media sosial', value: 1680 },
     { name: 'Email', value: 940 },
 ].map((row, i) => ({ ...row, fill: `var(--chart-${i + 1})` }));
 const tooltipStyle = {
@@ -130,7 +130,7 @@ async function downloadChart(svg: SVGSVGElement) {
     ctx.fillStyle = getComputedStyle(svg.closest('section')!).backgroundColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    download(canvas.toDataURL(), 'revenue.png');
+    download(canvas.toDataURL(), 'pendapatan.png');
 }
 
 export function DashboardCharts() {
@@ -142,7 +142,7 @@ export function DashboardCharts() {
                 <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Revenue Overview options"
+                    aria-label="Opsi grafik pendapatan"
                 >
                     <Icon name="dots-vertical" />
                 </Button>
@@ -151,24 +151,24 @@ export function DashboardCharts() {
                 <DropdownMenuItem
                     onSelect={() => {
                         refresh((n) => n + 1);
-                        toast.success('Chart refreshed');
+                        toast.success('Grafik diperbarui');
                     }}
                 >
-                    Refresh
+                    Muat ulang
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     onSelect={() => {
                         const svg = chart.current?.querySelector('svg');
                         if (svg)
                             void downloadChart(svg).catch(() =>
-                                toast.error('Unable to download chart'),
+                                toast.error('Grafik gagal diunduh'),
                             );
                     }}
                 >
-                    Download PNG
+                    Unduh PNG
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => go('pesanan')}>
-                    View full report
+                    Lihat semua pesanan
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
@@ -177,8 +177,8 @@ export function DashboardCharts() {
         <div className="grid gap-4 lg:grid-cols-3">
             <Panel
                 className="lg:col-span-2"
-                title="Revenue Overview"
-                description="Monthly revenue and profit for the past year"
+                title="Pendapatan bulanan"
+                description="Kursus dan produk digital dalam jutaan rupiah"
                 action={menu}
             >
                 <div className="h-[280px] px-4" ref={chart}>
@@ -232,19 +232,22 @@ export function DashboardCharts() {
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={8}
-                                tickFormatter={(v) => '$' + v / 1000 + 'k'}
+                                tickFormatter={(v) =>
+                                    (v / 1000).toLocaleString('id-ID')
+                                }
                             />
                             <Tooltip
                                 contentStyle={tooltipStyle}
                                 formatter={(v) =>
-                                    '$' + Number(v).toLocaleString('en-US')
+                                    'Rp' +
+                                    (Number(v) * 1000).toLocaleString('id-ID')
                                 }
                             />
                             <Area
                                 isAnimationActive={false}
                                 type="monotone"
                                 dataKey="profit"
-                                name="Profit"
+                                name="Produk digital"
                                 stroke="var(--chart-2)"
                                 fill="url(#profit)"
                                 fillOpacity={0.6}
@@ -254,7 +257,7 @@ export function DashboardCharts() {
                                 isAnimationActive={false}
                                 type="monotone"
                                 dataKey="revenue"
-                                name="Revenue"
+                                name="Kursus"
                                 stroke="var(--chart-1)"
                                 fill="url(#revenue)"
                                 fillOpacity={0.6}
@@ -265,8 +268,8 @@ export function DashboardCharts() {
                 </div>
             </Panel>
             <Panel
-                title="Traffic Sources"
-                description="Where your visitors come from"
+                title="Sumber kunjungan"
+                description="Asal pengunjung situs NAVA Study"
                 className="pb-0"
             >
                 <div className="relative mx-auto h-60 w-full max-w-60">
@@ -276,7 +279,7 @@ export function DashboardCharts() {
                                 contentStyle={tooltipStyle}
                                 itemStyle={{ color: 'inherit' }}
                                 formatter={(v) =>
-                                    Number(v).toLocaleString('en-US')
+                                    Number(v).toLocaleString('id-ID')
                                 }
                             />
                             <Pie
@@ -292,10 +295,10 @@ export function DashboardCharts() {
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
                         <strong className="text-2xl font-semibold">
-                            12.8k
+                            12,8 rb
                         </strong>
                         <span className="text-xs text-muted-foreground">
-                            Visitors
+                            Pengunjung
                         </span>
                     </div>
                 </div>
@@ -313,7 +316,7 @@ export function DashboardCharts() {
                                 {source.name}
                             </span>
                             <span className="ml-auto font-medium tabular-nums">
-                                {source.value.toLocaleString('en-US')}
+                                {source.value.toLocaleString('id-ID')}
                             </span>
                         </li>
                     ))}

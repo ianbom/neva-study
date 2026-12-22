@@ -6,6 +6,8 @@ Catatan mengikuti Keep a Changelog. Tanggal menggunakan format tahun-bulan-hari.
 
 ### Added
 
+- 2026-12-22 — Beranda, Courses dan About mengikuti Coursiva dengan palet NAVA Study, navigasi akun, katalog interaktif serta dialog kontak demo tanpa pengiriman pesan.
+
 - 2026-12-22 — Sidebar Neva Study dan 13 daftar admin dengan modal master data, formulir paket dan produk, kalender, detail pesanan serta riwayat pelajar. Perubahan data hanya berlaku di tab browser.
 
 - 2026-12-22 — Konfigurasi BMAD Core Tools dan Method 7.1.0 untuk Codex. Pemeriksaan status menemukan 11 skill Core Tools dan 13 skill Method.
