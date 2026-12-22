@@ -141,3 +141,130 @@
         @apply bg-background text-foreground;
     }
 }
+
+@font-face {
+    font-family: Geist;
+    src: url('../fonts/geist.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Geist Mono';
+    src: url('../fonts/geistmono.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+/* AppLayout also owns the dialogs and dropdowns portalled into body. */
+html[data-admin] {
+    --font-sans: var(--admin-font);
+    --font-mono: 'Geist Mono', monospace;
+    --radius: var(--admin-radius);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --primary: var(--admin-primary, oklch(0.205 0 0));
+    --chart-1: lab(45.0778% 23.2653 -77.4561);
+    --chart-2: lab(67.3105% -54.4244 18.8686);
+    --chart-3: lab(66.9286% 32.6984 79.2999);
+    --chart-4: lab(56.7411% 77.5444 29.6176);
+    --chart-5: lab(52.5007% 50.4592 -61.3875);
+
+    &.dark {
+        --primary: var(--admin-primary, oklch(0.922 0 0));
+        --card: oklch(0.205 0 0);
+        --destructive: oklch(0.704 0.191 22.216);
+        --popover: oklch(0.205 0 0);
+        --border: rgb(255 255 255 / 10%);
+        --input: rgb(255 255 255 / 15%);
+        --sidebar-border: var(--border);
+        --chart-1: lab(53.8325% 15.4162 -70.6202);
+        --chart-2: lab(69.5035% -50.7428 17.634);
+        --chart-3: lab(72.8153% 29.9352 68.5261);
+        --chart-4: lab(60.4553% 71.1186 26.5158);
+        --chart-5: lab(58.5949% 46.987 -58.6199);
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    [data-slot='button'] {
+        border-radius: var(--radius);
+    }
+
+    header [data-slot='button'].size-9 {
+        @apply rounded-full aria-expanded:bg-muted dark:hover:bg-muted/50;
+    }
+
+    [data-slot='dialog-overlay'],
+    [data-slot='sheet-overlay'] {
+        @apply bg-black/10 backdrop-blur-xs;
+    }
+
+    [data-slot='dialog-content'] {
+        @apply rounded-xl border-0 bg-popover shadow-none ring-1 ring-foreground/10;
+    }
+
+    [data-sidebar='sidebar'][data-mobile='true'] {
+        width: 75%;
+    }
+
+    [data-slot='dropdown-menu-content'] {
+        @apply rounded-xl border-0 ring-1 ring-foreground/10;
+    }
+
+    [data-variant='floating'] [data-sidebar='sidebar'] {
+        border: none;
+        box-shadow:
+            0 0 0 1px var(--sidebar-border),
+            0 1px 3px rgb(0 0 0 / 10%),
+            0 1px 2px -1px rgb(0 0 0 / 10%);
+    }
+
+    kbd {
+        @apply inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border bg-muted px-1 font-sans text-[11px] font-medium;
+    }
+
+    .recharts-wrapper {
+        @apply text-xs;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .recharts-area {
+            animation: admin-reveal 800ms ease-out;
+        }
+
+        .recharts-pie {
+            transform-origin: center;
+            animation: admin-zoom 600ms ease-out;
+        }
+    }
+
+    .recharts-cartesian-grid line {
+        stroke: color-mix(in oklab, var(--border) 50%, transparent);
+    }
+
+    .recharts-sector,
+    .recharts-dot {
+        stroke: transparent;
+    }
+}
+
+@keyframes admin-reveal {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+
+@keyframes admin-zoom {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+}
