@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { router } from '@inertiajs/react';
+import { useRef, type ReactNode } from 'react';
 import {
     AreaChart,
     Area,
@@ -11,7 +12,7 @@ import {
     Pie,
 } from 'recharts';
 import { toast } from 'sonner';
-import { go } from '@/components/admin/store';
+import { go, useAdmin } from '@/components/admin/store';
 import { Icon } from '@/components/admin-demo';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,31 +23,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
-const monthly = [
-    [18600, 6200],
-    [22050, 7400],
-    [19700, 6800],
-    [27340, 9100],
-    [31200, 10800],
-    [28900, 9600],
-    [34800, 12200],
-    [38100, 13400],
-    [35600, 12600],
-    [42300, 15100],
-    [46800, 16800],
-    [52400, 19200],
-].map(([revenue, profit], i) => ({
-    month: 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')[i],
-    revenue,
-    profit,
-}));
-const traffic = [
-    { name: 'Pencarian', value: 4820 },
-    { name: 'Langsung', value: 3210 },
-    { name: 'Rujukan', value: 2140 },
-    { name: 'Media sosial', value: 1680 },
-    { name: 'Email', value: 940 },
-].map((row, i) => ({ ...row, fill: `var(--chart-${i + 1})` }));
 const tooltipStyle = {
     background: 'var(--popover)',
     color: 'var(--popover-foreground)',
@@ -134,7 +110,12 @@ async function downloadChart(svg: SVGSVGElement) {
 }
 
 export function DashboardCharts() {
-    const [revision, refresh] = useState(0);
+    const { monthly, traffic: statuses } = useAdmin().data.overview;
+    const traffic = statuses.map((row, i) => ({
+        ...row,
+        fill: `var(--chart-${i + 1})`,
+    }));
+
     const chart = useRef<HTMLDivElement>(null);
     const menu = (
         <DropdownMenu>
@@ -150,8 +131,12 @@ export function DashboardCharts() {
             <DropdownMenuContent align="end">
                 <DropdownMenuItem
                     onSelect={() => {
-                        refresh((n) => n + 1);
-                        toast.success('Grafik diperbarui');
+                        router.reload({
+                            only: ['admin', 'adminHeader'],
+                            onSuccess: () => {
+                                toast.success('Grafik diperbarui');
+                            },
+                        });
                     }}
                 >
                     Muat ulang
@@ -188,7 +173,6 @@ export function DashboardCharts() {
                         minWidth={0}
                     >
                         <AreaChart
-                            key={revision}
                             data={monthly}
                             margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
                         >
@@ -233,14 +217,13 @@ export function DashboardCharts() {
                                 axisLine={false}
                                 tickMargin={8}
                                 tickFormatter={(v) =>
-                                    (v / 1000).toLocaleString('id-ID')
+                                    (v / 1000000).toLocaleString('id-ID')
                                 }
                             />
                             <Tooltip
                                 contentStyle={tooltipStyle}
                                 formatter={(v) =>
-                                    'Rp' +
-                                    (Number(v) * 1000).toLocaleString('id-ID')
+                                    'Rp' + Number(v).toLocaleString('id-ID')
                                 }
                             />
                             <Area
@@ -268,8 +251,8 @@ export function DashboardCharts() {
                 </div>
             </Panel>
             <Panel
-                title="Sumber kunjungan"
-                description="Asal pengunjung situs NAVA Study"
+                title="Status pesanan"
+                description="Distribusi seluruh pesanan"
                 className="pb-0"
             >
                 <div className="relative mx-auto h-60 w-full max-w-60">
@@ -295,10 +278,10 @@ export function DashboardCharts() {
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
                         <strong className="text-2xl font-semibold">
-                            12,8 rb
+                            {traffic.reduce((n, row) => n + row.value, 0)}
                         </strong>
                         <span className="text-xs text-muted-foreground">
-                            Pengunjung
+                            Pesanan
                         </span>
                     </div>
                 </div>

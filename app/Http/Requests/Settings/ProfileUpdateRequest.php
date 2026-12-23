@@ -30,4 +30,19 @@ class ProfileUpdateRequest extends FormRequest
     {
         return $this->profileRules($this->user()->id);
     }
+
+    /** @return array<string,string> */
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Isi nama lengkap.',
+            'name.string' => 'Nama lengkap harus berupa teks.',
+            'name.max' => 'Nama lengkap maksimal 255 karakter.',
+            'email.required' => 'Isi alamat email.',
+            'email.string' => 'Alamat email harus berupa teks.',
+            'email.email' => 'Masukkan alamat email yang valid.',
+            'email.max' => 'Alamat email maksimal 255 karakter.',
+            'email.unique' => 'Alamat email sudah digunakan akun lain.',
+        ];
+    }
 }

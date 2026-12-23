@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Action, Contact, email } from '@/components/coursiva';
-import { about, courses, dashboard, home, login, register } from '@/routes';
+import { about, courses, dashboard, home, login } from '@/routes';
 import '../../css/student.css';
 
 function Logo() {
@@ -58,7 +58,6 @@ function Navigation() {
                     ) : (
                         <>
                             <Link href={login()}>Log in</Link>
-                            <Action href={register.url()}>Register</Action>
                         </>
                     )}
                 </div>

@@ -3,23 +3,25 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+        if (! User::where('role', 'admin')->exists()) {
+            if (User::exists()) {
+                throw new \RuntimeException('Tetapkan satu admin terverifikasi secara eksplisit sebelum mengisi data contoh.');
+            }
+            $secret = bin2hex(random_bytes(14));
+            User::factory()->create(['name' => 'Admin NAVA Study', 'email' => 'admin@nava.test', 'password' => $secret, 'role' => 'admin']);
+            if (app()->isLocal()) {
+                $this->command?->info("Admin lokal baru: admin@nava.test / $secret");
+            }
+        }
+        $this->call(StudySeeder::class);
     }
 }

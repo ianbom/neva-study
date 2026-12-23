@@ -1,5 +1,6 @@
 export type User = {
     id: number;
+    role: 'admin' | 'mentor';
     name: string;
     email: string;
     avatar?: string;

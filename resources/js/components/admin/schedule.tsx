@@ -1,21 +1,16 @@
+import { SelectItem } from '@/components/ui/select';
+import {
+    session as updateSession,
+    change as reviewChange,
+} from '@/routes/admin';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import {
-    conflict,
-    notify,
-    slot,
-    dateLabel,
-    reschedule,
-    sold,
-    stamp,
-    type Session,
-    type Change,
-} from './data';
+import { slot, dateLabel, stamp, type Session, type Change } from './data';
 import { SessionFields } from './catalog';
-import { go, useAdmin } from './store';
+import { go, useAdmin, useParam } from './store';
 import {
     Actions,
     Badge,
@@ -39,7 +34,7 @@ type Entry = {
 };
 function Calendar({ rows, open }: { rows: Entry[]; open: (s: Entry) => void }) {
     const today = stamp().slice(0, 10);
-    const [month, setMonth] = useState(today.slice(0, 7));
+    const [month, setMonth] = useParam('month', today.slice(0, 7));
     const [selected, select] = useState('');
     const sessions = rows.filter((r) => r.session.date === selected);
     const [year, m] = month.split('-').map(Number);
@@ -189,28 +184,14 @@ function Calendar({ rows, open }: { rows: Entry[]; open: (s: Entry) => void }) {
     );
 }
 export function Schedule() {
-    const { data, query, save } = useAdmin();
-    const [view, setView] = useState('Tabel');
-    const [mentor, setMentor] = useState('');
-    const [course, setCourse] = useState(query.get('paket') ?? '');
-    const [date, setDate] = useState('');
+    const { data, save, update } = useAdmin();
+    const [view, setView] = useParam('view', 'Tabel');
+    const [mentor, setMentor] = useParam('mentor');
+    const [course, setCourse] = useParam('paket');
+    const [date, setDate] = useParam('date');
     const [entry, setEntry] = useState<Entry>();
     const [draft, setDraft] = useState<Session>();
-    const rows = data.courses
-        .flatMap((c) =>
-            c.sessions.map((session) => ({
-                id: session.id,
-                course: c.id,
-                name: c.name,
-                session,
-                mentor: data.mentors.find((m) => m.id === session.mentor)!.name,
-            })),
-        )
-        .sort((a, b) =>
-            (a.session.date + a.session.start).localeCompare(
-                b.session.date + b.session.start,
-            ),
-        );
+    const rows = data.agenda;
     function open(r: Entry) {
         setEntry(r);
         setDraft({ ...r.session });
@@ -222,37 +203,14 @@ export function Schedule() {
             return toast.error('Periksa alasan serta waktu mulai dan selesai.');
         if (JSON.stringify(entry.session) === JSON.stringify(draft))
             return toast.error('Belum ada perubahan jadwal.');
-        if (
-            conflict(
-                draft,
-                rows.map((r) => r.session),
-            )
-        )
-            return toast.error('Jadwal mentor bentrok dengan sesi lain.');
-        save((d) => {
-            const change: Change = {
-                id: 'U-' + (d.changes.length + 1),
-                course: entry.course,
-                session: entry.id,
-                old: entry.session,
-                next: draft,
-                reason,
-                admin: true,
-                status: 'approved',
-                note: '',
-                time: stamp(),
-            };
-            reschedule(d, change);
-            d.changes.unshift(change);
-        }, 'Jadwal diperbarui');
-        setEntry(undefined);
+        save(
+            updateSession(Number(entry.id)),
+            { ...draft, reason },
+            'Jadwal diperbarui',
+            () => setEntry(undefined),
+        );
     }
-    const filtered = rows.filter(
-        (r) =>
-            (!mentor || r.session.mentor === mentor) &&
-            (!course || r.course === course) &&
-            (view === 'Kalender' || !date || r.session.date === date),
-    );
+
     return (
         <>
             <Header
@@ -267,42 +225,35 @@ export function Schedule() {
             </Header>
             <Stats
                 items={[
-                    ['Total sesi', rows.length],
-                    [
-                        'Hari ini',
-                        rows.filter(
-                            (r) => r.session.date === stamp().slice(0, 10),
-                        ).length,
-                    ],
-                    ['Mentor', new Set(rows.map((r) => r.session.mentor)).size],
+                    ['Total sesi', data.stats.all],
+                    ['Hari ini', data.stats.today],
+                    ['Mentor', data.stats.mentors],
                     ['Paket belajar', data.courses.length],
                 ]}
             />
             <div className="flex flex-wrap items-end gap-3">
                 <Choice
                     label="Paket"
-                    required={false}
+                    empty="Semua paket"
                     value={course}
-                    onChange={(e) => setCourse(e.target.value)}
+                    onValueChange={setCourse}
                 >
-                    <option value="">Semua paket</option>
                     {data.courses.map((c) => (
-                        <option key={c.id} value={c.id}>
+                        <SelectItem key={c.id} value={c.id}>
                             {c.name}
-                        </option>
+                        </SelectItem>
                     ))}
                 </Choice>
                 <Choice
                     label="Mentor"
-                    required={false}
+                    empty="Semua mentor"
                     value={mentor}
-                    onChange={(e) => setMentor(e.target.value)}
+                    onValueChange={setMentor}
                 >
-                    <option value="">Semua mentor</option>
                     {data.mentors.map((m) => (
-                        <option key={m.id} value={m.id}>
+                        <SelectItem key={m.id} value={m.id}>
                             {m.name}
-                        </option>
+                        </SelectItem>
                     ))}
                 </Choice>
                 {view === 'Tabel' && (
@@ -319,29 +270,19 @@ export function Schedule() {
                 <Button
                     variant="ghost"
                     onClick={() => {
-                        setCourse('');
-                        setDate('');
-                        setMentor('');
+                        update({ paket: '', date: '', mentor: '' });
                     }}
                 >
                     Reset
                 </Button>
             </div>
             {view === 'Kalender' ? (
-                <Calendar rows={filtered} open={open} />
+                <Calendar rows={rows} open={open} />
             ) : (
                 <List
                     style="products"
-                    rows={filtered}
+                    rows={rows}
                     placeholder="Cari jadwal…"
-                    search={(r) =>
-                        [
-                            r.name,
-                            r.mentor,
-                            r.session.title,
-                            r.session.notes,
-                        ].join(' ')
-                    }
                     columns={[
                         {
                             label: 'Paket',
@@ -409,39 +350,22 @@ const labels = {
 };
 export function Changes() {
     const { data, save } = useAdmin();
-    const [filter, setFilter] = useState('');
+    const [filter, setFilter] = useParam('filter');
     const [change, show] = useState<Change>();
     const [decision, decide] = useState<'approved' | 'rejected'>('approved');
-    const find = (r: Change) => sold(data, r.course);
     function review(form: FormData) {
         if (!change || change.status !== 'pending') return;
         const note = read(form, 'note');
         if (decision === 'rejected' && !note)
             return toast.error('Tuliskan alasan penolakan.');
-        if (
-            decision === 'approved' &&
-            conflict(
-                change.next,
-                data.courses.flatMap((c) => c.sessions),
-            )
-        )
-            return toast.error(
-                'Jadwal mentor bentrok. Pilih waktu lain melalui Jadwal Belajar.',
-            );
-        save((d) => {
-            const changed = d.changes.find((c) => c.id === change.id)!;
-            changed.status = decision;
-            changed.note = note;
-            if (decision === 'approved') reschedule(d, changed);
-            else {
-                const order = find(change);
-                if (order) notify(d, order, 'Perubahan ditolak', note);
-            }
-        }, 'Keputusan disimpan');
-        show(undefined);
+        save(
+            reviewChange(Number(change.id)),
+            { decision, note },
+            'Keputusan disimpan',
+            () => show(undefined),
+        );
     }
-    const n = (status: string) =>
-        data.changes.filter((c) => c.status === status).length;
+    const n = (status: string) => data.stats[status] ?? 0;
     return (
         <>
             <Header
@@ -450,7 +374,10 @@ export function Changes() {
             />
             <Stats
                 items={[
-                    ['Total perubahan', data.changes.length],
+                    [
+                        'Total perubahan',
+                        Object.values(data.stats).reduce((a, b) => a + b, 0),
+                    ],
                     ['Menunggu', n('pending')],
                     ['Disetujui', n('approved')],
                     ['Ditolak', n('rejected')],
@@ -458,9 +385,7 @@ export function Changes() {
             />
             <List
                 style="products"
-                rows={data.changes.filter(
-                    (c) => !filter || labels[c.status] === filter,
-                )}
+                rows={data.changes}
                 filter={
                     <Filter
                         label="Semua status"
@@ -469,23 +394,15 @@ export function Changes() {
                         onChange={setFilter}
                     />
                 }
-                search={(c) =>
-                    [
-                        c.reason,
-                        find(c)?.customer,
-                        data.courses.find((p) => p.id === c.course)?.name,
-                    ].join(' ')
-                }
                 columns={[
                     {
                         label: 'Pemesan',
-                        cell: (c) => find(c)?.customer ?? '—',
-                        sort: (c) => find(c)?.customer ?? '',
+                        cell: (c) => c.customer ?? '—',
+                        sort: (c) => c.customer ?? '',
                     },
                     {
                         label: 'Paket',
-                        cell: (c) =>
-                            data.courses.find((p) => p.id === c.course)?.name,
+                        cell: (c) => c.name,
                     },
                     {
                         label: 'Semula',
@@ -550,7 +467,7 @@ export function Changes() {
                     description={
                         (change.admin
                             ? 'Diubah admin'
-                            : 'Diajukan oleh ' + find(change)?.customer) +
+                            : 'Diajukan oleh ' + change.customer) +
                         ' · ' +
                         change.old.title
                     }

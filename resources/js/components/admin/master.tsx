@@ -1,3 +1,4 @@
+import { catalog } from '@/routes/admin';
 import {
     BookOpen,
     UserRound,
@@ -9,10 +10,10 @@ import {
     Pencil,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+
 import { Button } from '@/components/ui/button';
 import type { Subject, Mentor, Bank } from './data';
-import { useAdmin } from './store';
+import { useAdmin, useParam } from './store';
 import {
     Active,
     Badge,
@@ -23,7 +24,6 @@ import {
     List,
     Modal,
     Note,
-    read,
     Stats,
     Upload,
 } from './ui';
@@ -40,92 +40,28 @@ export function Master() {
           ? data.mentors
           : data.banks;
     const [editing, edit] = useState<Row | 'new' | null>(null);
-    const [filter, setFilter] = useState('');
+    const [filter, setFilter] = useParam('filter');
     const [confirm, setConfirm] = useState(false);
     const current = editing === 'new' ? null : editing;
-    const fixed =
-        current &&
-        'number' in current &&
-        data.orders.some((o) => o.bank === current.id);
-    const active = rows.filter((r) => r.active).length;
+    const fixed = current && 'number' in current && current.count > 0;
+    const active = data.stats.active;
     const close = () => {
         edit(null);
         setConfirm(false);
     };
-    const packages = (id: string) =>
-        data.courses.filter((c) => c.subject === id).length;
-    const sessions = (id: string) =>
-        data.courses.flatMap((c) => c.sessions).filter((s) => s.mentor === id)
-            .length;
-    const usage = (id: string) =>
-        data.orders.filter((o) => o.bank === id).length;
     function submit(form: FormData) {
-        const base = {
-            id:
-                current?.id ??
-                (subject ? 'MP-' : mentor ? 'M-' : 'RK-') + (rows.length + 101),
-            name: read(form, 'name'),
-            active: form.has('active'),
-            image: read(form, 'image') || undefined,
-        };
-        if (
-            subject &&
-            data.subjects.some(
-                (s) =>
-                    s.id !== base.id &&
-                    s.name.toLowerCase() === base.name.toLowerCase(),
-            )
-        )
-            return toast.error('Nama mata pelajaran sudah digunakan.');
-        const email = read(form, 'email').toLowerCase();
-        if (
-            mentor &&
-            data.mentors.some((m) => m.id !== base.id && m.email === email)
-        )
-            return toast.error('Email sudah digunakan.');
-        if (mentor && form.get('password') !== form.get('confirm'))
-            return toast.error('Konfirmasi kata sandi tidak sesuai.');
-        const number = read(form, 'number');
-        if (
-            !subject &&
-            !mentor &&
-            data.banks.some(
-                (b) =>
-                    b.id !== base.id &&
-                    b.number === number &&
-                    b.name.toLowerCase() === base.name.toLowerCase(),
-            )
-        )
-            return toast.error('Rekening sudah terdaftar.');
-        if (current && base.active !== current.active && !confirm) {
+        const active = form.has('active');
+        if (current && current.active !== active && !confirm) {
             setConfirm(true);
             return;
         }
-        save((d) => {
-            function upsert<T extends Row>(list: T[], entry: T) {
-                const index = list.findIndex((r) => r.id === entry.id);
-                if (index < 0) list.unshift(entry);
-                else list[index] = entry;
-            }
-            if (subject)
-                upsert(d.subjects, {
-                    ...base,
-                    description: read(form, 'description'),
-                });
-            else if (mentor)
-                upsert(d.mentors, {
-                    ...base,
-                    email,
-                    phone: read(form, 'phone'),
-                });
-            else
-                upsert(d.banks, {
-                    ...base,
-                    number,
-                    holder: read(form, 'holder'),
-                });
-        }, name + ' disimpan');
-        close();
+        form.set('active', active ? '1' : '0');
+        save(
+            catalog({ kind: page, id: current?.id }),
+            form,
+            name + ' disimpan',
+            close,
+        );
     }
     return (
         <>
@@ -148,22 +84,18 @@ export function Master() {
                 items={[
                     [
                         title,
-                        rows.length,
+                        data.stats.all,
                         subject ? BookOpen : mentor ? UserRound : Landmark,
                     ],
                     ['Aktif', active, CheckCircle2],
-                    ['Nonaktif', rows.length - active, CircleOff],
+                    ['Nonaktif', data.stats.all - active, CircleOff],
                     [
                         subject
                             ? 'Paket belajar'
                             : mentor
                               ? 'Jumlah sesi'
                               : 'Transaksi',
-                        subject
-                            ? data.courses.length
-                            : mentor
-                              ? data.courses.flatMap((c) => c.sessions).length
-                              : data.orders.length,
+                        data.stats.related,
                         Layers,
                     ],
                 ]}
@@ -171,20 +103,7 @@ export function Master() {
             <List
                 style="master"
                 count={title.toLowerCase()}
-                rows={rows.filter(
-                    (r) => !filter || r.active === (filter === 'Aktif'),
-                )}
-                search={(r) =>
-                    [
-                        r.name,
-                        r.id,
-                        'email' in r
-                            ? r.email + ' ' + r.phone
-                            : 'number' in r
-                              ? r.number + ' ' + r.holder
-                              : r.description,
-                    ].join(' ')
-                }
+                rows={rows}
                 placeholder={'Cari ' + name.toLowerCase() + '…'}
                 filter={
                     <Filter
@@ -220,7 +139,7 @@ export function Master() {
                                 ? r.email
                                 : 'number' in r
                                   ? r.number
-                                  : packages(r.id),
+                                  : r.count,
                     },
                     {
                         label: subject
@@ -233,16 +152,13 @@ export function Master() {
                                 ? r.phone
                                 : 'holder' in r
                                   ? r.holder
-                                  : data.products.filter(
-                                        (p) => p.subject === r.id,
-                                    ).length,
+                                  : r.productCount,
                     },
                     ...(!subject
                         ? [
                               {
                                   label: mentor ? 'Jumlah sesi' : 'Transaksi',
-                                  cell: (r: Row) =>
-                                      mentor ? sessions(r.id) : usage(r.id),
+                                  cell: (r: Row) => r.count,
                               },
                           ]
                         : []),
@@ -274,7 +190,7 @@ export function Master() {
                         fixed
                             ? 'Rekening sudah digunakan. Hanya status yang bisa diubah.'
                             : mentor
-                              ? 'Simulasi akun mentor. Gunakan data contoh. Kata sandi tidak disimpan.'
+                              ? 'Gunakan email mentor dan kata sandi minimal 8 karakter.'
                               : 'Lengkapi informasi ' + name.toLowerCase() + '.'
                     }
                     close={close}
@@ -341,7 +257,7 @@ export function Master() {
                                 />
                                 <Field
                                     label="Konfirmasi kata sandi"
-                                    name="confirm"
+                                    name="password_confirmation"
                                     type="password"
                                     required={!current}
                                     autoComplete="new-password"

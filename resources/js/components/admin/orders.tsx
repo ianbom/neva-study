@@ -1,3 +1,4 @@
+import { review, refund as refundOrder } from '@/routes/admin';
 import {
     Banknote,
     CalendarDays,
@@ -7,23 +8,19 @@ import {
     ZoomIn,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+
 import { Button } from '@/components/ui/button';
 import {
     money,
     slot,
-    total,
     stamp,
     dateLabel,
     timeLabel,
     orderStatus,
-    notify,
-    remind,
-    sold,
     type Order,
     type Status,
 } from './data';
-import { useAdmin, go } from './store';
+import { useAdmin, useParam, go } from './store';
 import {
     Actions,
     Badge,
@@ -34,7 +31,6 @@ import {
     List,
     Modal,
     Note,
-    read,
     Stats,
     Tabs,
     Upload,
@@ -60,23 +56,12 @@ function OrderBadge({ status }: { status: Status }) {
 
 export function Orders() {
     const { data, page, title, query } = useAdmin();
-    const [tab, setTab] = useState('Semua');
+    const [tab, setTab] = useParam('filter', 'Semua');
     const verify = page === 'verifikasi-pembayaran',
         refund = page === 'refund';
-    const rows = data.orders.filter((o) =>
-        verify
-            ? o.status === 'pending'
-            : refund
-              ? ['refund_pending', 'refunded'].includes(o.status)
-              : true,
-    );
-    const count = (s: Status) => rows.filter((o) => o.status === s).length;
-    const sum = (s: Status) =>
-        money(
-            rows
-                .filter((o) => o.status === s)
-                .reduce((n, o) => n + total(o), 0),
-        );
+    const rows = data.orders;
+    const count = (s: Status) => data.stats[s] ?? 0;
+    const sum = (s: Status) => money(data.stats['sum_' + s] ?? 0);
     const tabs = refund
         ? ['Semua', 'Menunggu refund', 'Dikembalikan']
         : ['Semua', ...Object.values(orderStatus)];
@@ -111,23 +96,23 @@ export function Orders() {
                 items={
                     verify
                         ? [
-                              ['Menunggu verifikasi', rows.length],
-                              ['Kursus', rows.filter((o) => o.course).length],
+                              ['Menunggu verifikasi', data.stats.all],
+                              ['Kursus', data.stats.courses],
                               [
                                   'Produk digital',
-                                  rows.filter((o) => !o.course).length,
+                                  data.stats.all - data.stats.courses,
                               ],
                               ['Total tagihan', sum('pending')],
                           ]
                         : refund
                           ? [
-                                ['Total refund', rows.length],
+                                ['Total refund', data.stats.all],
                                 ['Menunggu refund', count('refund_pending')],
                                 ['Dikembalikan', count('refunded')],
                                 ['Dana dikembalikan', sum('refunded')],
                             ]
                           : [
-                                ['Total pesanan', rows.length],
+                                ['Total pesanan', data.stats.all],
                                 ['Total pendapatan', sum('paid')],
                                 ['Menunggu verifikasi', count('pending')],
                                 ['Total refund', count('refunded')],
@@ -135,9 +120,7 @@ export function Orders() {
                 }
             />
             <List
-                rows={rows.filter(
-                    (o) => tab === 'Semua' || orderStatus[o.status] === tab,
-                )}
+                rows={rows}
                 filter={
                     verify ? (
                         <Badge tone="amber">Menunggu verifikasi</Badge>
@@ -146,7 +129,6 @@ export function Orders() {
                     )
                 }
                 placeholder="Cari pesanan…"
-                search={(o) => [o.id, o.customer, o.email, o.name].join(' ')}
                 columns={[
                     {
                         label: 'Pesanan',
@@ -190,7 +172,7 @@ export function Orders() {
                         right: true,
                         cell: (o) => (
                             <span className="font-medium">
-                                {money(total(o))}
+                                {money(o.amount)}
                             </span>
                         ),
                     },
@@ -221,10 +203,11 @@ function OrderDetail({ order: o }: { order: Order }) {
         'proof' | 'approve' | 'reject' | 'refund' | 'receipt'
     >();
     const bank = data.banks.find((b) => b.id === o.bank)!;
-    const course = data.courses.find((c) => c.id === o.item);
-    const winner = o.course ? sold(data, o.item) : undefined;
-    const duplicate = winner && winner.id !== o.id;
-    const amount = money(total(o));
+    const course = o.course
+        ? data.courses.find((c) => c.id === o.item)
+        : undefined;
+    const duplicate = o.winner && o.winner !== o.id;
+    const amount = money(o.amount);
     const amountExtra = Math.max(0, o.students - o.included);
     const timeline = [
         ['Bukti pembayaran diterima', o.time],
@@ -241,102 +224,34 @@ function OrderDetail({ order: o }: { order: Order }) {
     ];
     const back = () => go(page);
     function decide(form: FormData) {
-        if (
-            o.status !== 'pending' ||
-            (dialog !== 'approve' && dialog !== 'reject')
-        )
-            return;
-        const reason = read(form, 'reason');
-        if (dialog === 'reject' && !reason)
-            return toast.error('Masukkan alasan penolakan.');
-        const status =
+        form.set(
+            'decision',
             dialog === 'reject'
-                ? 'rejected'
+                ? 'reject'
                 : duplicate
-                  ? 'refund_pending'
-                  : 'paid';
-        save((d) => {
-            const row = d.orders.find((r) => r.id === o.id)!;
-            row.status = status;
-            row.reviewed = stamp();
-            row.reason = reason;
-            if (status === 'paid') {
-                const text = `Pembayaran ${o.id} untuk ${o.name} sebesar ${amount} disetujui.${course ? ' Kode akses: [simulasi]' : ''}`;
-                notify(d, o, 'Pembayaran disetujui', text, 'Email');
-                if (course) {
-                    notify(d, o, 'Pembayaran disetujui', text);
-                    course.sessions.forEach((s) => remind(d, o, s));
-                }
-            } else if (status === 'rejected') {
-                notify(d, o, 'Pembayaran ditolak', reason, 'Email');
-            }
-        }, 'Status diperbarui · ' + orderStatus[status]);
-        show(undefined);
+                  ? 'duplicate'
+                  : 'approve',
+        );
+        save(review(o.id), form, 'Keputusan pembayaran disimpan', () =>
+            show(undefined),
+        );
     }
     function complete(form: FormData) {
-        const reason = read(form, 'reason'),
-            time = read(form, 'time'),
-            file = read(form, 'filename'),
-            image = read(form, 'image');
-        if (
-            !reason ||
-            !file ||
-            !image ||
-            o.status !== 'refund_pending' ||
-            time > stamp() ||
-            time < (o.reviewed ?? o.time)
-        )
-            return toast.error(
-                'Periksa waktu, alasan, dan bukti transfer balik.',
-            );
-        save((d) => {
-            const row = d.orders.find((r) => r.id === o.id)!;
-            row.status = 'refunded';
-            row.refund = { time, reason, amount: total(o), file, image };
-            notify(
-                d,
-                o,
-                'Dana dikembalikan',
-                `Pengembalian ${amount} untuk ${o.id} sudah dicatat.`,
-                'Email',
-            );
-        }, 'Refund demo selesai');
-        show(undefined);
+        save(refundOrder(o.id), form, 'Refund dicatat', () => show(undefined));
     }
     const proof = (
-        <div className="space-y-3 rounded-xl border bg-muted/30 p-5 text-sm">
-            <div className="flex items-center justify-between">
-                <strong>{bank.name}</strong>
-                <Badge>BUKTI DEMO</Badge>
-            </div>
-            <Banknote className="mx-auto size-8 text-muted-foreground" />
-            <p className="text-center text-xl font-semibold">{amount}</p>
-            <dl className="space-y-2 border-t pt-3">
-                {[
-                    ['Pemesan', o.customer],
-                    ['Tujuan', bank.number],
-                    ['Penerima', bank.holder],
-                    ['Dikirim', timeLabel(o.time)],
-                ].map(([k, v]) => (
-                    <div
-                        className="flex flex-wrap justify-between gap-2"
-                        key={k}
-                    >
-                        <dt className="text-muted-foreground">{k}</dt>
-                        <dd>{v}</dd>
-                    </div>
-                ))}
-            </dl>
-            <p className="text-center text-xs text-muted-foreground">
-                Simulasi tampilan bukti transfer
-            </p>
-        </div>
+        <img
+            className="mx-auto max-h-96 object-contain"
+            src={o.proof}
+            alt={'Bukti transfer ' + o.id}
+        />
     );
     return (
         <>
             <Header
                 title={'#' + o.id}
                 description={
+                    (o.demo ? 'Data contoh · ' : '') +
                     timeLabel(o.time) +
                     ' WIB · ' +
                     (o.course ? 'Paket belajar' : 'Produk digital')
@@ -370,12 +285,18 @@ function OrderDetail({ order: o }: { order: Order }) {
                     </Button>
                 )}
             </Header>
+            {o.status === 'pending' && o.priceChanged && (
+                <p role="alert" className="text-sm font-medium">
+                    Harga katalog telah berubah. Cocokkan mutasi dengan nominal
+                    saat pemesanan.
+                </p>
+            )}
             {o.status === 'pending' && duplicate && (
                 <p
                     role="alert"
                     className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
                 >
-                    Paket sudah lunas pada #{winner.id}. Pastikan ada dua
+                    Paket sudah lunas pada #{o.winner}. Pastikan ada dua
                     transfer berbeda. Tolak salinan bukti yang sama tanpa
                     refund.
                 </p>
@@ -501,8 +422,7 @@ function OrderDetail({ order: o }: { order: Order }) {
                                 </button>
                             ) : (
                                 <p className="text-muted-foreground">
-                                    Pratinjau hanya tersedia selama halaman
-                                    belum dimuat ulang.
+                                    Bukti refund tidak tersedia.
                                 </p>
                             )}
                         </Card>
@@ -588,7 +508,12 @@ function OrderDetail({ order: o }: { order: Order }) {
                         <Note label="Alasan penolakan" name="reason" />
                     ) : (
                         <label className="flex items-start gap-2 text-sm">
-                            <input className="mt-1" required type="checkbox" />
+                            <input
+                                className="mt-1"
+                                required
+                                name="confirmed"
+                                type="checkbox"
+                            />
                             {duplicate
                                 ? 'Mutasi menunjukkan transfer berbeda dari pembayaran pertama.'
                                 : 'Nominal dan rekening sesuai mutasi pembayaran.'}
@@ -599,12 +524,17 @@ function OrderDetail({ order: o }: { order: Order }) {
             {dialog === 'refund' && (
                 <Modal
                     title="Selesaikan refund"
-                    description="Simulasi pencatatan pengembalian dana penuh."
+                    description="Catat pengembalian dana penuh beserta bukti transfer."
                     submit={complete}
                     close={() => show(undefined)}
                     label="Catat refund"
                 >
-                    <Field label="Nominal (Rp)" readOnly value={total(o)} />
+                    <Field
+                        label="Nominal (Rp)"
+                        name="amount"
+                        readOnly
+                        value={o.amount}
+                    />
                     <Field
                         type="datetime-local"
                         name="time"

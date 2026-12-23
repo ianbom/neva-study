@@ -1,3 +1,4 @@
+import { invite, retry } from '@/routes/admin';
 import { useState } from 'react';
 import { Copy, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
@@ -6,17 +7,8 @@ import { Master } from './master';
 import { Catalog } from './catalog';
 import { Changes, Schedule } from './schedule';
 import { Orders } from './orders';
-import {
-    dateLabel,
-    money,
-    total,
-    stamp,
-    timeLabel,
-    notify,
-    orderStatus,
-    type Order,
-} from './data';
-import { go, useAdmin, type Page } from './store';
+import { dateLabel, money, timeLabel, orderStatus } from './data';
+import { go, useAdmin, useParam, type Page } from './store';
 import {
     Actions,
     Badge,
@@ -57,34 +49,11 @@ export default function AdminPages({ page }: { page: Page }) {
 
 function Students() {
     const { data } = useAdmin();
-    const [filter, setFilter] = useState('');
+    const [filter, setFilter] = useParam('filter');
     const [ids, setIds] = useState<string[]>([]);
     const [current, select] = useState('');
-    const byEmail = new Map<string, Order[]>();
-    for (const o of data.orders) {
-        const key = o.email.trim().toLowerCase();
-        const list = byEmail.get(key) ?? [];
-        list.push(o);
-        byEmail.set(key, list);
-    }
-    const students = Array.from(byEmail, ([id, history]) => {
-        const orders = history.toSorted((a, b) => b.time.localeCompare(a.time));
-        const paid = orders.filter((o) => o.status === 'paid');
-        return {
-            id,
-            name: orders[0].customer,
-            email: id,
-            phone: orders.find((o) => o.phone)?.phone,
-            orders,
-            digital: paid.filter((o) => !o.course).length,
-            courses: paid.filter((o) => o.course).length,
-            spent: paid.reduce((sum, o) => sum + total(o), 0),
-            last: orders[0].time,
-            first: orders[orders.length - 1].time,
-        };
-    });
+    const students = data.students;
     const selected = students.find((s) => s.id === current);
-    const paid = data.orders.filter((o) => o.status === 'paid');
     const options = ['Pembeli kursus', 'Pembeli digital', 'Belum lunas'];
     return (
         <>
@@ -100,43 +69,18 @@ function Students() {
             </Header>
             <Stats
                 items={[
-                    ['Total pelajar', students.length],
-                    [
-                        'Pembeli kursus',
-                        students.filter((s) => s.courses).length,
-                    ],
-                    [
-                        'Baru bulan ini',
-                        students.filter(
-                            (s) => s.first.slice(0, 7) === stamp().slice(0, 7),
-                        ).length,
-                    ],
-                    [
-                        'Rata-rata transaksi lunas',
-                        money(
-                            Math.round(
-                                paid.reduce((n, o) => n + total(o), 0) /
-                                    (paid.length || 1),
-                            ),
-                        ),
-                    ],
+                    ['Total pelajar', data.stats.all],
+                    ['Pembeli kursus', data.stats.courses],
+                    ['Baru bulan ini', data.stats.new],
+                    ['Rata-rata transaksi lunas', money(data.stats.average)],
                 ]}
             />
             <List
                 style="customers"
                 count="pelajar"
-                rows={students.filter(
-                    (s) =>
-                        !filter ||
-                        (filter === options[0]
-                            ? s.courses > 0
-                            : filter === options[1]
-                              ? s.digital > 0
-                              : !s.courses && !s.digital),
-                )}
+                rows={students}
                 selection={{ ids, set: setIds }}
                 placeholder="Cari nama atau email…"
-                search={(s) => [s.name, s.email, s.phone].join(' ')}
                 filter={
                     <Filter
                         label="Semua pelajar"
@@ -206,7 +150,7 @@ function Students() {
                             <span>
                                 #{o.id} · {o.name}
                                 <span className="block text-muted-foreground">
-                                    {dateLabel(o.time)} · {money(total(o))}
+                                    {dateLabel(o.time)} · {money(o.amount)}
                                 </span>
                             </span>
                             <Badge>{orderStatus[o.status]}</Badge>
@@ -218,17 +162,14 @@ function Students() {
     );
 }
 function Drive() {
-    const { data, query, save } = useAdmin();
-    const [tab, setTab] = useState('Semua');
-    const [id, setId] = useState(query.get('id') ?? '');
-    const orders = data.orders.filter((o) => !o.course && o.status === 'paid');
-    const invited = orders.filter((o) => o.invited);
-    const order = orders.find((o) => o.id === id);
+    const { data, save, update } = useAdmin();
+    const [tab, setTab] = useParam('filter', 'Semua');
+    const orders = data.orders;
+    const order = data.invitation;
     const product = data.products.find((p) => p.id === order?.item);
     const tabs = ['Semua', 'Menunggu undangan', 'Sudah diundang'];
     function close() {
-        setId('');
-        if (query.has('id')) go('akses-drive');
+        update({ id: '' });
     }
     return (
         <>
@@ -238,23 +179,15 @@ function Drive() {
             />
             <Stats
                 items={[
-                    ['Pembelian lunas', orders.length],
-                    ['Menunggu undangan', orders.length - invited.length],
-                    ['Sudah diundang', invited.length],
-                    [
-                        'Diundang hari ini',
-                        invited.filter((o) =>
-                            o.invited?.startsWith(stamp().slice(0, 10)),
-                        ).length,
-                    ],
+                    ['Pembelian lunas', data.stats.all],
+                    ['Menunggu undangan', data.stats.all - data.stats.invited],
+                    ['Sudah diundang', data.stats.invited],
+                    ['Diundang hari ini', data.stats.today],
                 ]}
             />
             <List
-                rows={orders.filter(
-                    (o) => tab === tabs[0] || !!o.invited === (tab === tabs[2]),
-                )}
+                rows={orders}
                 filter={<Tabs items={tabs} value={tab} onChange={setTab} />}
-                search={(o) => [o.customer, o.email, o.name, o.id].join(' ')}
                 placeholder="Cari pembeli atau produk…"
                 columns={[
                     {
@@ -289,7 +222,7 @@ function Drive() {
                     <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setId(o.id)}
+                        onClick={() => update({ id: o.id })}
                     >
                         Detail
                     </Button>
@@ -304,21 +237,12 @@ function Drive() {
                         order.invited
                             ? undefined
                             : () => {
-                                  save((d) => {
-                                      d.orders.find(
-                                          (o) => o.id === order.id,
-                                      )!.invited = stamp();
-                                      notify(
-                                          d,
-                                          order,
-                                          'Undangan Drive',
-                                          'Akses untuk ' +
-                                              order.name +
-                                              ' telah diberikan.',
-                                          'Email',
-                                      );
-                                  }, 'Undangan dicatat dalam simulasi');
-                                  close();
+                                  save(
+                                      invite(order.id),
+                                      {},
+                                      'Undangan dicatat',
+                                      close,
+                                  );
                               }
                     }
                     label="Tandai sudah diundang"
@@ -365,7 +289,7 @@ function Drive() {
                             ? 'Diundang pada ' +
                               timeLabel(order.invited) +
                               ' WIB'
-                            : 'Simulasi ini hanya mencatat status. Tidak ada undangan yang dikirim.'}
+                            : 'Undang email pembeli di Drive sebelum mencatat undangan.'}
                     </p>
                 </Modal>
             )}
@@ -375,42 +299,40 @@ function Drive() {
 
 const delivery = {
     sent: 'Terkirim',
+    processing: 'Diproses',
     pending: 'Terjadwal',
     failed: 'Gagal',
     cancelled: 'Dibatalkan',
 };
 function Notifications() {
-    const { data, save, query } = useAdmin();
-    const [id, choose] = useState(query.get('id') ?? '');
-    const [tab, select] = useState('Semua');
-    const [channel, filter] = useState('');
-    const rows = data.notices;
-    const n = rows.find((r) => r.id === id);
-    const count = (key: string) => rows.filter((r) => r.status === key).length;
+    const { data, save, update } = useAdmin();
+    const [tab, select] = useParam('filter', 'Semua');
+    const [channel, filter] = useParam('channel');
+    const rows = data.notices,
+        n = data.notice;
+    const count = (key: string) => data.stats[key] ?? 0;
     function close() {
-        choose('');
-        if (query.has('id')) go('notifikasi');
+        update({ id: '' });
     }
     return (
         <>
             <Header
                 title="Notifikasi"
-                description="Pantau pesan WhatsApp dan email. Semua pengiriman di halaman ini merupakan simulasi."
+                description="Pantau pesan WhatsApp dan email. Pesan contoh tidak dikirim ke penerima."
             />
             <Stats
                 items={[
-                    ['Total pesan', rows.length],
+                    [
+                        'Total pesan',
+                        Object.values(data.stats).reduce((a, b) => a + b, 0),
+                    ],
                     ['Terkirim', count('sent')],
                     ['Terjadwal', count('pending')],
                     ['Gagal', count('failed')],
                 ]}
             />
             <List
-                rows={rows.filter(
-                    (r) =>
-                        (tab === 'Semua' || delivery[r.status] === tab) &&
-                        (!channel || channel === r.channel),
-                )}
+                rows={rows}
                 filter={
                     <>
                         <Tabs
@@ -426,7 +348,6 @@ function Notifications() {
                         />
                     </>
                 }
-                search={(r) => [r.recipient, r.type, r.order].join(' ')}
                 placeholder="Cari penerima atau pesanan…"
                 columns={[
                     { label: 'Penerima', cell: (r) => r.recipient },
@@ -471,7 +392,7 @@ function Notifications() {
                     <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => choose(r.id)}
+                        onClick={() => update({ id: r.id })}
                     >
                         Detail
                     </Button>
@@ -486,16 +407,12 @@ function Notifications() {
                     submit={
                         n.status === 'failed'
                             ? () => {
-                                  save((d) => {
-                                      const entry = d.notices.find(
-                                          (v) => v.id === n.id,
-                                      )!;
-                                      entry.attempts++;
-                                      entry.status = 'sent';
-                                      entry.sent = stamp();
-                                      delete entry.error;
-                                  }, 'Simulasi pengiriman ulang berhasil');
-                                  close();
+                                  save(
+                                      retry(Number(n.id)),
+                                      {},
+                                      'Pengiriman ulang dijadwalkan',
+                                      close,
+                                  );
                               }
                             : undefined
                     }

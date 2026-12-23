@@ -1,3 +1,4 @@
+import { useAdmin } from './store';
 import {
     ArrowLeft,
     ArrowUpDown,
@@ -14,8 +15,21 @@ import {
     X,
     type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode, type InputHTMLAttributes } from 'react';
+import {
+    useRef,
+    useEffect,
+    useState,
+    type ReactNode,
+    type InputHTMLAttributes,
+} from 'react';
 import { toast } from 'sonner';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -282,17 +296,19 @@ export function Filter({
     onChange: (s: string) => void;
 }) {
     return (
-        <select
-            aria-label={label}
-            className="h-9 max-w-full rounded-lg border bg-background px-3 text-sm"
+        <Choice
+            label={label}
+            inline
+            empty={label}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onValueChange={onChange}
         >
-            <option value="">{label}</option>
-            {items.map((i) => (
-                <option key={i}>{i}</option>
+            {items.map((item) => (
+                <SelectItem key={item} value={item}>
+                    {item}
+                </SelectItem>
             ))}
-        </select>
+        </Choice>
     );
 }
 type Column<T> = {
@@ -306,7 +322,6 @@ export function List<T extends { id: string }>({
     columns,
     style = 'orders',
     placeholder = 'Cari…',
-    search,
     filter,
     actions,
     count = 'data',
@@ -316,7 +331,6 @@ export function List<T extends { id: string }>({
     columns: Column<T>[];
     style?: 'master' | 'products' | 'orders' | 'customers';
     placeholder?: string;
-    search: (row: T) => string;
     filter?: ReactNode;
     actions?: (row: T) => ReactNode;
     count?: string;
@@ -325,27 +339,21 @@ export function List<T extends { id: string }>({
     const products = style === 'products',
         master = style === 'master',
         orders = style === 'orders';
-    const [query, setQuery] = useState('');
+    const { data, query: params, update } = useAdmin();
+    const [query, setQuery] = useState(params.get('q') ?? '');
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(timer.current), []);
     const [hidden, setHidden] = useState<string[]>([]);
-    const [sort, setSort] = useState({ key: '', dir: 1 });
-    const [page, setPage] = useState(1);
-    const [size, setSize] = useState(products ? 8 : 10);
-    const filtered = rows.filter((row) =>
-        search(row).toLowerCase().includes(query.trim().toLowerCase()),
-    );
-    const by = columns.find((c) => c.label === sort.key)?.sort;
-    if (by)
-        filtered.sort(
-            (a, b) =>
-                sort.dir *
-                String(by(a)).localeCompare(String(by(b)), 'id', {
-                    numeric: true,
-                }),
-        );
-    const pages = Math.max(1, Math.ceil(filtered.length / size));
-    const current = Math.min(page, pages);
-    const start = (current - 1) * size;
-    const shown = filtered.slice(start, start + size);
+    const sort = {
+        key: params.get('sort'),
+        dir: params.get('dir') === 'desc' ? -1 : 1,
+    };
+    const current = data.p,
+        size = data.size,
+        pages = Math.max(1, Math.ceil(data.total / size));
+    const start = (current - 1) * size,
+        shown = rows;
+    const setPage = (p: number) => update({ p });
     const visible = columns.filter((c) => !hidden.includes(c.label));
     const all =
         shown.length > 0 && shown.every((r) => selection?.ids.includes(r.id));
@@ -364,8 +372,10 @@ export function List<T extends { id: string }>({
                 className="w-full min-w-0 text-sm outline-none"
                 value={query}
                 onChange={(e) => {
-                    setQuery(e.target.value);
-                    setPage(1);
+                    const q = e.target.value;
+                    setQuery(q);
+                    clearTimeout(timer.current);
+                    timer.current = setTimeout(() => update({ q }), 280);
                 }}
             />
         </label>
@@ -384,11 +394,6 @@ export function List<T extends { id: string }>({
                     !products && 'px-6',
                     orders && 'justify-between',
                 )}
-                onChangeCapture={() => setPage(1)}
-                onClickCapture={(e) => {
-                    if ((e.target as HTMLElement).closest('[aria-pressed]'))
-                        setPage(1);
-                }}
             >
                 {!orders && input}
                 {filter}
@@ -425,7 +430,7 @@ export function List<T extends { id: string }>({
                 ) : (
                     !orders && (
                         <span className="ml-auto text-muted-foreground">
-                            {filtered.length} {count}
+                            {data.total} {count}
                         </span>
                     )
                 )}
@@ -486,14 +491,14 @@ export function List<T extends { id: string }>({
                                         <button
                                             className="inline-flex items-center gap-1"
                                             onClick={() => {
-                                                setSort({
-                                                    key: c.label,
+                                                update({
+                                                    sort: c.label,
                                                     dir:
-                                                        c.label === sort.key
-                                                            ? -sort.dir
-                                                            : 1,
+                                                        c.label === sort.key &&
+                                                        sort.dir === 1
+                                                            ? 'desc'
+                                                            : 'asc',
                                                 });
-                                                setPage(1);
                                             }}
                                         >
                                             {c.label}
@@ -591,28 +596,27 @@ export function List<T extends { id: string }>({
                     )}
                 >
                     <span>
-                        {filtered.length
-                            ? `Menampilkan ${start + 1}–${start + shown.length} dari ${filtered.length}`
+                        {data.total
+                            ? `Menampilkan ${start + 1}–${start + shown.length} dari ${data.total}`
                             : '0 data'}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                         {products && (
                             <>
-                                <label>
-                                    Baris per halaman{' '}
-                                    <select
-                                        className="rounded border bg-background p-1"
-                                        value={size}
-                                        onChange={(e) => {
-                                            setSize(Number(e.target.value));
-                                            setPage(1);
-                                        }}
-                                    >
-                                        {[8, 16, 24].map((n) => (
-                                            <option key={n}>{n}</option>
-                                        ))}
-                                    </select>
-                                </label>
+                                <span>Baris per halaman</span>
+                                <Choice
+                                    inline
+                                    label="Baris per halaman"
+                                    size="sm"
+                                    value={String(size)}
+                                    onValueChange={(size) => update({ size })}
+                                >
+                                    {[8, 16, 24].map((n) => (
+                                        <SelectItem key={n} value={String(n)}>
+                                            {n}
+                                        </SelectItem>
+                                    ))}
+                                </Choice>
                                 <Button
                                     size="icon"
                                     className="size-8"
@@ -741,19 +745,48 @@ export function Field({
 export function Choice({
     label,
     children,
+    inline,
+    empty,
+    placeholder,
+    size,
+    value,
+    onValueChange,
     ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
-    return (
-        <label className="grid min-w-0 gap-2 text-sm font-medium">
-            {label}
-            <select
-                required
-                className="h-9 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm font-normal"
-                {...props}
+}: React.ComponentProps<typeof Select> & {
+    label: string;
+    inline?: boolean;
+    empty?: string;
+    placeholder?: string;
+    size?: 'sm';
+}) {
+    const select = (
+        <Select
+            required={!empty && !inline}
+            {...props}
+            value={empty && !value ? '__empty__' : value}
+            onValueChange={(next) =>
+                onValueChange?.(next === '__empty__' ? '' : next)
+            }
+        >
+            <SelectTrigger
+                aria-label={label}
+                size={size}
+                className={inline ? 'max-w-full' : 'w-full min-w-0 font-normal'}
             >
+                <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent avoidCollisions className="max-w-[calc(100vw-2rem)]">
+                {empty && <SelectItem value="__empty__">{empty}</SelectItem>}
                 {children}
-            </select>
-        </label>
+            </SelectContent>
+        </Select>
+    );
+    if (inline) return select;
+    return (
+        <div className="grid min-w-0 gap-2 text-sm font-medium">
+            {label}
+            {select}
+        </div>
     );
 }
 export function Note({
@@ -806,7 +839,14 @@ export function Upload({
     initial?: string;
     required?: boolean;
 }) {
+    const input = useRef<HTMLInputElement>(null);
     const [image, setImage] = useState(initial);
+    useEffect(
+        () => () => {
+            if (image?.startsWith('blob:')) URL.revokeObjectURL(image);
+        },
+        [image],
+    );
     const [name, setName] = useState('');
     function choose(file?: File) {
         if (!file) return;
@@ -814,19 +854,26 @@ export function Upload({
             !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
             file.size > 5242880
         ) {
+            if (input.current) input.current.value = '';
+            setImage(initial);
+            setName('');
             toast.error('Pilih PNG, JPG atau WebP hingga 5 MB.');
             return;
         }
-        if (image?.startsWith('blob:') && image !== initial)
-            URL.revokeObjectURL(image);
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        if (input.current) input.current.files = transfer.files;
         setImage(URL.createObjectURL(file));
         setName(file.name);
     }
     return (
         <div className="space-y-2 text-sm">
             <span className="font-medium">{label}</span>
-            <input type="hidden" name="image" value={image ?? ''} />
-            <input type="hidden" name="filename" value={name} />
+            <input
+                type="hidden"
+                name="remove"
+                value={initial && !image ? '1' : '0'}
+            />
             <label
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -837,13 +884,16 @@ export function Upload({
             >
                 <input
                     type="file"
+                    ref={input}
+                    name="image"
                     accept="image/png,image/jpeg,image/webp"
                     className="sr-only"
                     aria-label={label}
                     required={required && !image}
                     onChange={(e) => {
-                        choose(e.target.files?.[0]);
+                        const file = e.target.files?.[0];
                         e.target.value = '';
+                        choose(file);
                     }}
                 />
                 {image ? (
@@ -868,6 +918,7 @@ export function Upload({
                     variant="ghost"
                     size="sm"
                     onClick={() => {
+                        if (input.current) input.current.value = '';
                         setImage(undefined);
                         setName('');
                     }}

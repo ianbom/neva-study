@@ -1,11 +1,13 @@
+import { SelectItem } from '@/components/ui/select';
+import { toast } from 'sonner';
+import { catalog } from '@/routes/admin';
 import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+
 import { Button } from '@/components/ui/button';
 import {
     conflict,
     money,
-    sold,
     total,
     type Course,
     type Product,
@@ -23,7 +25,6 @@ import {
     Identity,
     List,
     Note,
-    read,
     Stats,
     Upload,
 } from './ui';
@@ -34,13 +35,10 @@ export function Catalog() {
     const rows: (Course | Product)[] = digital ? data.products : data.courses;
     const action = query.get('action');
     const label = digital ? 'Produk' : 'Paket';
-    const active = rows.filter((r) => r.active).length;
-    const bought = (id: string) =>
-        data.orders.filter((o) => o.item === id && o.status === 'paid').length;
     const subject = (id: string) =>
         data.subjects.find((s) => s.id === id)?.name ?? '—';
     const status = (r: Course | Product) =>
-        !digital && bought(r.id) ? 'Terjual' : r.active ? 'Aktif' : 'Nonaktif';
+        !digital && r.sales ? 'Terjual' : r.active ? 'Aktif' : 'Nonaktif';
     if (action === 'create' || action === 'edit') {
         const current = rows.find((r) => r.id === query.get('id'));
         if (action === 'edit' && !current)
@@ -72,36 +70,18 @@ export function Catalog() {
             </Header>
             <Stats
                 items={[
-                    [digital ? 'Total produk' : 'Total paket', rows.length],
-                    ['Aktif', active],
-                    [
-                        digital ? 'Video' : 'Terjual',
-                        digital
-                            ? data.products.filter((p) => p.format === 'Video')
-                                  .length
-                            : rows.filter((r) => bought(r.id)).length,
-                    ],
+                    [digital ? 'Total produk' : 'Total paket', data.stats.all],
+                    ['Aktif', data.stats.active],
+                    [digital ? 'Video' : 'Terjual', data.stats.special],
                     [
                         digital ? 'Total penjualan' : 'Jumlah sesi',
-                        digital
-                            ? data.orders.filter(
-                                  (o) => !o.course && o.status === 'paid',
-                              ).length
-                            : data.courses.flatMap((c) => c.sessions).length,
+                        data.stats.related,
                     ],
                 ]}
             />
             <List
                 style="products"
                 rows={rows}
-                search={(r) =>
-                    [
-                        r.name,
-                        r.id,
-                        subject(r.subject),
-                        'format' in r ? r.format : '',
-                    ].join(' ')
-                }
                 placeholder={'Cari ' + label.toLowerCase() + '…'}
                 columns={[
                     {
@@ -146,9 +126,9 @@ export function Catalog() {
                     {
                         label: digital ? 'Penjualan' : 'Pertemuan',
                         cell: (r) =>
-                            'sessions' in r ? r.sessions.length : bought(r.id),
+                            'sessions' in r ? r.sessionCount : r.sales,
                         sort: (r) =>
-                            'sessions' in r ? r.sessions.length : bought(r.id),
+                            'sessions' in r ? r.sessionCount : r.sales,
                     },
                     {
                         label: 'Status',
@@ -206,22 +186,29 @@ export function SessionFields({
     function input(key: keyof Session) {
         return {
             value: value[key],
-            onChange: (
-                e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-            ) => onChange({ ...value, [key]: e.target.value }),
+            onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                onChange({ ...value, [key]: e.target.value }),
         };
     }
     return (
         <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Nama pertemuan" {...input('title')} />
-            <Choice label="Mentor" {...input('mentor')}>
-                <option value="">Pilih mentor</option>
+            <Choice
+                label="Mentor"
+                placeholder="Pilih mentor"
+                value={value.mentor}
+                onValueChange={(mentor) => onChange({ ...value, mentor })}
+            >
                 {data.mentors
                     .filter((m) => m.active || m.id === value.mentor)
                     .map((m) => (
-                        <option key={m.id} value={m.id} disabled={!m.active}>
+                        <SelectItem
+                            key={m.id}
+                            value={m.id}
+                            disabled={!m.active}
+                        >
                             {m.name}
-                        </option>
+                        </SelectItem>
                     ))}
             </Choice>
             <Field label="Tanggal" type="date" {...input('date')} />
@@ -256,10 +243,11 @@ function CatalogForm({ current }: { current?: Course | Product }) {
         label = digital ? 'produk' : 'paket';
     const course = current && 'sessions' in current ? current : undefined;
     const product = current && 'format' in current ? current : undefined;
-    const locked = !!course && !!sold(data, course.id);
+    const locked = !!course?.sales;
     const [sessions, setSessions] = useState(
         () => course?.sessions ?? [emptySession(0)],
     );
+    const [subject, setSubject] = useState(current?.subject ?? '');
     const [price, setPrice] = useState(current?.price ?? 0);
     const [included, setIncluded] = useState(course?.included ?? 1);
     const [extra, setExtra] = useState(course?.extra ?? 0);
@@ -279,69 +267,32 @@ function CatalogForm({ current }: { current?: Course | Product }) {
     function submit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
-        const base = {
-            id:
-                current?.id ??
-                (digital
-                    ? 'DIG-' + (201 + data.products.length)
-                    : 'PKT-' + (101 + data.courses.length)),
-            name: read(form, 'name'),
-            subject: read(form, 'subject'),
-            description: read(form, 'description'),
-            price,
-            active: form.has('active'),
-            image: read(form, 'image') || undefined,
-        };
-        const drive = read(form, 'drive');
-        if (digital) {
-            if (!/^https:\/\/drive\.google\.com\/.+/i.test(drive))
-                return toast.error('Gunakan tautan HTTPS Google Drive.');
-            const next: Product = {
-                ...base,
-                format: read(form, 'format') === 'PDF' ? 'PDF' : 'Video',
-                drive,
-            };
-            save((d) => {
-                if (current)
-                    d.products[d.products.findIndex((p) => p.id === next.id)] =
-                        next;
-                else d.products.unshift(next);
-            }, 'Produk disimpan');
-        } else {
-            const all = [
-                ...data.courses
-                    .filter((c) => c.id !== course?.id)
-                    .flatMap((c) => c.sessions),
-                ...sessions,
-            ];
+        form.set('active', form.has('active') ? '1' : '0');
+        form.set('subject', subject);
+        form.set('price', String(price));
+        if (!digital) {
+            if (!locked && sessions.some((s) => conflict(s, sessions)))
+                return toast.error('Jadwal mentor bentrok antarpertemuan.');
+            form.set('included', String(included));
+            form.set('extra', String(extra));
             if (!locked)
-                for (const [index, s] of sessions.entries()) {
-                    if (
-                        !s.title.trim() ||
-                        !s.date ||
-                        !s.start ||
-                        !s.mentor ||
-                        s.end <= s.start
-                    )
-                        return toast.error(
-                            'Periksa nama, mentor dan waktu pertemuan ' +
-                                (index + 1),
-                        );
-                    if (conflict(s, all))
-                        return toast.error(
-                            'Jadwal mentor bentrok pada pertemuan ' +
-                                (index + 1),
-                        );
-                }
-            const next: Course = { ...base, sessions, included, extra };
-            save((d) => {
-                if (current)
-                    d.courses[d.courses.findIndex((c) => c.id === next.id)] =
-                        next;
-                else d.courses.unshift(next);
-            }, 'Paket disimpan');
+                sessions.forEach((s, i) => {
+                    for (const key of [
+                        'title',
+                        'mentor',
+                        'date',
+                        'start',
+                        'end',
+                        'notes',
+                    ] as const)
+                        form.set('sessions[' + i + '][' + key + ']', s[key]);
+                });
         }
-        cancel();
+        save(
+            catalog({ kind: page, id: current?.id }),
+            form,
+            digital ? 'Produk disimpan' : 'Paket disimpan',
+        );
     }
     return (
         <form className="space-y-6" onSubmit={submit}>
@@ -384,24 +335,20 @@ function CatalogForm({ current }: { current?: Course | Product }) {
                         />
                         <Choice
                             label="Mata pelajaran"
-                            name="subject"
-                            required={!digital}
-                            defaultValue={current?.subject ?? ''}
+                            value={subject}
+                            onValueChange={setSubject}
+                            empty={digital ? 'Tanpa mata pelajaran' : undefined}
+                            placeholder="Pilih mata pelajaran"
                         >
-                            <option value="">
-                                {digital
-                                    ? 'Tanpa mata pelajaran'
-                                    : 'Pilih mata pelajaran'}
-                            </option>
                             {data.subjects
                                 .filter(
                                     (s) =>
                                         s.active || s.id === current?.subject,
                                 )
                                 .map((s) => (
-                                    <option key={s.id} value={s.id}>
+                                    <SelectItem key={s.id} value={s.id}>
                                         {s.name}
-                                    </option>
+                                    </SelectItem>
                                 ))}
                         </Choice>
                     </Card>
@@ -534,10 +481,10 @@ function CatalogForm({ current }: { current?: Course | Product }) {
                                 <Choice
                                     name="format"
                                     label="Jenis produk"
-                                    defaultValue={product?.format}
+                                    defaultValue={product?.format ?? 'Video'}
                                 >
-                                    <option>Video</option>
-                                    <option>PDF</option>
+                                    <SelectItem value="Video">Video</SelectItem>
+                                    <SelectItem value="PDF">PDF</SelectItem>
                                 </Choice>
                                 <Field
                                     name="drive"

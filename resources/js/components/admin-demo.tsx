@@ -1,3 +1,4 @@
+import type { Activity } from './admin/data';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     DropdownMenu,
@@ -60,34 +61,7 @@ export function Portrait({
     );
 }
 
-export const activity = [
-    [1, 'Anisa Putri', 'memesan', 'Modul Keuangan', '2 menit lalu'],
-    [
-        12,
-        'Bagas Pratama',
-        'mengajukan perubahan jadwal',
-        'Statistika Bisnis',
-        '18 menit lalu',
-    ],
-    [
-        5,
-        'Citra Lestari',
-        'mengunggah bukti transfer untuk',
-        '#ORD-7102',
-        '1 jam lalu',
-    ],
-    [13, 'Admin', 'mencatat refund untuk', '#ORD-7114', '3 jam lalu'],
-    [
-        9,
-        'Admin',
-        'memberikan akses Drive untuk',
-        'Video Statistika',
-        '5 jam lalu',
-    ],
-    [15, 'Fajar Ramadhan', 'memesan', 'Paket Statistika', 'Kemarin'],
-] as const;
-
-export function ActivityText({ entry }: { entry: (typeof activity)[number] }) {
+export function ActivityText({ entry }: { entry: Activity }) {
     const [, name, action, target, time] = entry;
     return (
         <div>

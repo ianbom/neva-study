@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { GraduationCap } from 'lucide-react';
-import { menus, counts, go, useAdmin } from '@/components/admin/store';
+import { menus, go, useAdmin } from '@/components/admin/store';
 import { Icon, ProfileMenu } from '@/components/admin-demo';
 import {
     Sidebar,
@@ -22,8 +22,11 @@ export function AppSidebar({
     const { open, isMobile, setOpenMobile } = useSidebar();
     const compact = !open && !isMobile;
     const { component } = usePage();
-    const { data, page } = useAdmin();
-    const badges = counts(data);
+    const {
+        header: { badges },
+        page,
+    } = useAdmin();
+
     return (
         <Sidebar variant={variant} collapsible={collapsible}>
             <SidebarHeader>

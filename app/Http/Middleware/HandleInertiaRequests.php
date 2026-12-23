@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\DashboardService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'adminHeader' => fn () => $request->user()?->isAdmin() && ($request->routeIs('dashboard') || $request->is('settings/*')) ? DashboardService::header() : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

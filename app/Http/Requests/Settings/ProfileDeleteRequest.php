@@ -21,4 +21,14 @@ class ProfileDeleteRequest extends FormRequest
             'password' => $this->currentPasswordRules(),
         ];
     }
+
+    /** @return array<string,string> */
+    public function messages(): array
+    {
+        return [
+            'password.required' => 'Masukkan kata sandi untuk menghapus akun.',
+            'password.string' => 'Kata sandi harus berupa teks.',
+            'password.current_password' => 'Kata sandi tidak sesuai. Akun belum dihapus.',
+        ];
+    }
 }

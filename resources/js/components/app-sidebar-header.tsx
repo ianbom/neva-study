@@ -165,9 +165,9 @@ export function AppSidebarHeader({
     controls: ReturnType<typeof useAdminTheme>;
 }) {
     const { toggleSidebar } = useSidebar();
-    const { data, page, title, query } = useAdmin();
+    const { header, page, title, query } = useAdmin();
     const onDashboard = usePage().component === 'dashboard';
-    const failed = data.notices.filter((n) => n.status === 'failed');
+    const failed = header.badges.notifikasi ?? 0;
     const action = query.get('action');
     const detail =
         action === 'create'
@@ -208,7 +208,7 @@ export function AppSidebarHeader({
                             aria-label="Notifikasi"
                         >
                             <Icon name="bell" className="size-5" />
-                            {failed.length > 0 && (
+                            {failed > 0 && (
                                 <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-destructive ring-2 ring-background" />
                             )}
                         </Button>
@@ -220,33 +220,24 @@ export function AppSidebarHeader({
                         <DropdownMenuLabel className="flex items-center justify-between text-xs text-muted-foreground">
                             Notifikasi{' '}
                             <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground">
-                                {failed.length} gagal
+                                {failed} gagal
                             </span>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        {[
-                            ...failed,
-                            ...data.notices.filter(
-                                (n) => n.status !== 'failed',
-                            ),
-                        ]
-                            .slice(0, 4)
-                            .map((n) => (
-                                <DropdownMenuItem
-                                    key={n.id}
-                                    className="grid gap-1"
-                                    onSelect={() =>
-                                        go('notifikasi', { id: n.id })
-                                    }
-                                >
-                                    <span className="font-medium">
-                                        {n.type} · {n.order}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                        {n.channel} · {timeLabel(n.time)}
-                                    </span>
-                                </DropdownMenuItem>
-                            ))}
+                        {header.recent.map((n) => (
+                            <DropdownMenuItem
+                                key={n.id}
+                                className="grid gap-1"
+                                onSelect={() => go('notifikasi', { id: n.id })}
+                            >
+                                <span className="font-medium">
+                                    {n.type} · {n.order}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                    {n.channel} · {timeLabel(n.time)}
+                                </span>
+                            </DropdownMenuItem>
+                        ))}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                             className="justify-center py-[5px] font-medium"

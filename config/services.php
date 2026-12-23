@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'study' => ['enabled' => env('STUDY_DELIVERY_ENABLED', false), 'fonnte' => env('FONNTE_TOKEN')],
 
     /*
     |--------------------------------------------------------------------------

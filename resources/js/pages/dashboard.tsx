@@ -1,63 +1,19 @@
+import { money, orderStatus } from '@/components/admin/data';
 import { go, useAdmin } from '@/components/admin/store';
 import { Head } from '@inertiajs/react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { toast } from 'sonner';
-import {
-    Icon,
-    activity,
-    ActivityText,
-    Portrait,
-} from '@/components/admin-demo';
+import { Icon, ActivityText, Portrait } from '@/components/admin-demo';
 import {
     Panel,
     DashboardCharts,
     download,
 } from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogTrigger,
-    DialogClose,
-    DialogFooter,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectTrigger,
-    SelectContent,
-    SelectItem,
-    SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 
 const AdminPages = lazy(() => import('@/components/admin/pages'));
-const metrics = [
-    ['Pendapatan (ribu Rp)', '284.392', '12,5'],
-    ['Pelajar baru', '2.318', '8,2'],
-    ['Total pesanan', '18.472', '3,1'],
-    ['Tingkat refund', '1,8%', '0,4'],
-];
-const products = [
-    ['Statistika Bisnis', 'Kursus', '1.019', '478.930', '18,2', 11],
-    ['Manajemen Keuangan', 'Kursus', '930', '398.970', '12,4', 10],
-    ['Akuntansi Biaya', 'Kursus', '841', '326.308', '9,6', 9],
-    ['Manajemen Kuantitatif', 'Kursus', '1.197', '86.184', '6,1', 13],
-    ['Analisis Laporan Keuangan', 'Modul PDF', '1.108', '34.348', '4,3', 12],
-] as const;
-const orders = [
-    ['Anisa Putri', 'Modul Keuangan', 'Lunas', 29],
-    ['Bagas Pratama', 'Statistika Bisnis', 'Refund', 82],
-    ['Citra Lestari', 'Analisis Laporan', 'Lunas', 135],
-    ['Dimas Saputra', 'Kelas Kuantitatif', 'Refund', 188],
-    ['Eka Wulandari', 'Video Statistika', 'Lunas', 241],
-    ['Fajar Ramadhan', 'Paket Statistika', 'Menunggu', 294],
-] as const;
 const statusColor = {
     Lunas: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
     Refund: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
@@ -65,12 +21,13 @@ const statusColor = {
 };
 
 function Actions() {
-    const [open, setOpen] = useState(false);
+    const { metrics } = useAdmin().data.overview;
     function exportSummary() {
         const csv = [
             'Metrik,Nilai,Perubahan',
             ...metrics.map(
-                ([title, value, change]) => `${title},"${value}","${change}%"`,
+                ([title, value, change]) =>
+                    `${title},"${value}","${change === null ? '—' : change.toLocaleString('id-ID') + '%'}"`,
             ),
         ].join('\r\n');
         download(
@@ -91,102 +48,16 @@ function Actions() {
                 <Icon name="download" />
                 Ekspor
             </Button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogTrigger asChild>
-                    <Button className="gap-1.5 border border-transparent bg-clip-padding shadow-none has-[>svg]:px-2.5">
-                        <Icon name="plus" />
-                        Tambah widget
-                    </Button>
-                </DialogTrigger>
-                <DialogContent className="max-h-[95dvh] overflow-y-auto p-4 sm:max-w-sm">
-                    <DialogHeader className="text-left">
-                        <DialogTitle className="text-base leading-none font-medium">
-                            Tambah widget
-                        </DialogTitle>
-                        <DialogDescription>
-                            Pilih jenis widget untuk dashboard.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form
-                        className="grid gap-4"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            const input = new FormData(event.currentTarget).get(
-                                'name',
-                            );
-                            if (typeof input !== 'string' || !input.trim())
-                                return;
-                            const name = input.trim();
-                            setOpen(false);
-                            toast.success('Widget ditambahkan', {
-                                description: `“${name}” disematkan di dashboard.`,
-                            });
-                        }}
-                    >
-                        <div className="grid gap-2">
-                            <Label htmlFor="widget-name">Nama widget</Label>
-                            <Input
-                                name="name"
-                                id="widget-name"
-                                className="h-8 px-2.5 shadow-none focus-visible:ring-ring/50"
-                                required
-                                pattern={String.raw`.*\S.*`}
-                                placeholder="Contoh: Pesanan mingguan"
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="widget-type">Jenis</Label>
-                            <Select defaultValue="Kartu ringkasan" name="type">
-                                <SelectTrigger
-                                    id="widget-type"
-                                    className="h-8! w-full px-2.5 shadow-none"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {[
-                                        'Kartu ringkasan',
-                                        'Grafik garis',
-                                        'Grafik batang',
-                                        'Tabel',
-                                    ].map((type) => (
-                                        <SelectItem key={type} value={type}>
-                                            {type}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <DialogFooter className="-mx-4 mt-2 -mb-4 border-t bg-muted/50 p-4">
-                            <DialogClose asChild>
-                                <Button
-                                    variant="outline"
-                                    type="button"
-                                    className="px-2.5 shadow-none"
-                                >
-                                    Batal
-                                </Button>
-                            </DialogClose>
-                            <Button
-                                type="submit"
-                                className="gap-1.5 border border-transparent shadow-none has-[>svg]:px-2.5"
-                            >
-                                <Icon name="plus" />
-                                Tambah widget
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }
 
 function Summary() {
+    const { metrics } = useAdmin().data.overview;
     return (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {metrics.map(([title, value, change]) => {
-                const down = title === 'Tingkat refund';
+                const down = (change ?? 0) < 0;
                 return (
                     <section
                         key={title}
@@ -213,7 +84,10 @@ function Summary() {
                                     }
                                     className="size-3.5"
                                 />
-                                {change}%
+                                {change === null
+                                    ? '—'
+                                    : Math.abs(change).toLocaleString('id-ID') +
+                                      '%'}
                             </span>
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -227,6 +101,7 @@ function Summary() {
 }
 
 function RecentOrders() {
+    const { orders } = useAdmin().data.overview;
     return (
         <Panel
             title="Pesanan terbaru"
@@ -258,10 +133,19 @@ function RecentOrders() {
                     </thead>
                     <tbody>
                         {orders.map(
-                            ([name, product, status, amount], index) => (
+                            (
+                                {
+                                    id,
+                                    customer: name,
+                                    name: product,
+                                    status,
+                                    amount,
+                                },
+                                index,
+                            ) => (
                                 <tr
                                     className="border-b last:border-0 hover:bg-muted/50"
-                                    key={name}
+                                    key={id}
                                 >
                                     <td>
                                         <div className="flex items-center gap-2.5">
@@ -278,14 +162,20 @@ function RecentOrders() {
                                         <span
                                             className={cn(
                                                 'inline-flex h-5 items-center rounded-full border border-transparent px-2 text-xs font-medium',
-                                                statusColor[status],
+                                                statusColor[
+                                                    status === 'paid'
+                                                        ? 'Lunas'
+                                                        : status === 'pending'
+                                                          ? 'Menunggu'
+                                                          : 'Refund'
+                                                ],
                                             )}
                                         >
-                                            {status}
+                                            {orderStatus[status]}
                                         </span>
                                     </td>
                                     <td className="text-right font-medium tabular-nums">
-                                        Rp{amount}.000
+                                        {money(amount)}
                                     </td>
                                 </tr>
                             ),
@@ -298,6 +188,7 @@ function RecentOrders() {
 }
 
 function TopProducts() {
+    const { products } = useAdmin().data.overview;
     return (
         <Panel
             title="Program terlaris"
@@ -305,9 +196,9 @@ function TopProducts() {
         >
             <ol className="space-y-0.5 px-4">
                 {products.map(
-                    ([title, category, sold, total, growth, seed], index) => (
+                    ([title, category, sold, total, image], index) => (
                         <li
-                            key={title}
+                            key={index}
                             className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-muted/50"
                         >
                             <span className="w-4 shrink-0 text-center font-medium text-muted-foreground tabular-nums">
@@ -315,7 +206,7 @@ function TopProducts() {
                             </span>
                             <img
                                 alt=""
-                                src={`/admin/prd${seed}.svg`}
+                                src={image}
                                 className="size-10 shrink-0 rounded-md border bg-muted object-cover"
                             />
                             <div className="min-w-0 flex-1">
@@ -325,9 +216,9 @@ function TopProducts() {
                                 </p>
                             </div>
                             <div className="shrink-0 text-right font-medium tabular-nums">
-                                <p>Rp{total}.000</p>
+                                <p>{money(total)}</p>
                                 <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                                    +{growth}%
+                                    {money(Math.round(total / sold))} / unit
                                 </p>
                             </div>
                         </li>
@@ -339,13 +230,18 @@ function TopProducts() {
 }
 
 export default function Dashboard() {
-    const { page, query, title } = useAdmin();
+    const { page, query, title, data } = useAdmin();
     if (page)
         return (
             <div className="space-y-6 p-4 md:p-6">
                 <Head title={title} />
                 <Suspense fallback={<p role="status">Memuat halaman…</p>}>
-                    <AdminPages key={query.toString()} page={page} />
+                    <AdminPages
+                        key={[page, query.get('action'), query.get('id')].join(
+                            '/',
+                        )}
+                        page={page}
+                    />
                 </Suspense>
             </div>
         );
@@ -375,7 +271,7 @@ export default function Dashboard() {
             >
                 <div className="px-4">
                     <ol className="relative space-y-5 border-l pl-6">
-                        {activity.map((entry) => (
+                        {data.overview.activity.map((entry) => (
                             <li className="relative" key={entry[0]}>
                                 <Portrait
                                     className="absolute top-0.5 -left-[31px] size-6 ring-4 ring-background"
