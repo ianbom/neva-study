@@ -1,6 +1,6 @@
 import { SelectItem } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { catalog } from '@/routes/admin';
+import { store, update } from '@/routes/admin/catalog';
 import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -30,17 +30,16 @@ import {
 } from './ui';
 
 export function Catalog() {
-    const { page, title, query, data } = useAdmin();
+    const { page, title, action, id, data } = useAdmin();
     const digital = page === 'produk-digital';
     const rows: (Course | Product)[] = digital ? data.products : data.courses;
-    const action = query.get('action');
     const label = digital ? 'Produk' : 'Paket';
     const subject = (id: string) =>
         data.subjects.find((s) => s.id === id)?.name ?? '—';
     const status = (r: Course | Product) =>
         !digital && r.sales ? 'Terjual' : r.active ? 'Aktif' : 'Nonaktif';
     if (action === 'create' || action === 'edit') {
-        const current = rows.find((r) => r.id === query.get('id'));
+        const current = rows.find((r) => r.id === id);
         if (action === 'edit' && !current)
             return (
                 <Header
@@ -289,7 +288,7 @@ function CatalogForm({ current }: { current?: Course | Product }) {
                 });
         }
         save(
-            catalog({ kind: page, id: current?.id }),
+            current ? update({ kind: page, id: current.id }) : store(page),
             form,
             digital ? 'Produk disimpan' : 'Paket disimpan',
         );

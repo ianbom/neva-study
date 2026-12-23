@@ -228,7 +228,7 @@ export function Identity({
                 <span className="truncate font-medium">{name}</span>
                 {sub && (
                     <span className="truncate text-xs text-muted-foreground">
-                        {sub}
+                        <bdi>{sub}</bdi>
                     </span>
                 )}
             </span>
@@ -679,7 +679,7 @@ export function Modal({
     label = 'Simpan',
 }: {
     title: string;
-    description: string;
+    description: ReactNode;
     close: () => void;
     children: ReactNode;
     submit?: (form: FormData) => void;

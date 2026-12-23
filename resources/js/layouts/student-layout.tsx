@@ -10,6 +10,7 @@ import {
     home,
     login,
 } from '@/routes';
+import { show as orderLookup } from '@/routes/order-lookup';
 import '../../css/student.css';
 
 function Logo() {
@@ -73,6 +74,14 @@ function Navigation() {
                     </Link>
                     <a href={home.url() + '#mentors'}>Tutor</a>
                     <a href={home.url() + '#faq'}>FAQ</a>
+                    <Link
+                        href={orderLookup()}
+                        aria-current={
+                            component === 'order-lookup' ? 'page' : undefined
+                        }
+                    >
+                        Cek Pesanan
+                    </Link>
                 </nav>
                 <div className="accounts">
                     {user ? (

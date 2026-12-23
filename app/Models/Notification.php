@@ -70,6 +70,7 @@ class Notification extends Model
     }
 
     public const LABELS = [
+        'payment_submitted' => 'Bukti pembayaran diterima',
         'payment_approved' => 'Pembayaran disetujui',
         'payment_rejected' => 'Pembayaran ditolak',
         'schedule_reminder' => 'Pengingat belajar',
@@ -78,6 +79,19 @@ class Notification extends Model
         'refund_completed' => 'Dana dikembalikan',
         'drive_invited' => 'Undangan Drive',
     ];
+
+    public static function payment(Order $order, string $type, string $message): void
+    {
+        $amount = number_format($order->total_price, 0, ',', '.');
+        $body = "Halo {$order->customer_name},\n{$order->item_name} · Rp{$amount}\n\n".$message;
+        if ($type !== 'refund_completed') {
+            self::record($order, $type, $body, 'whatsapp');
+        }
+        if ($type === 'payment_approved') {
+            $body .= "\nBukti pembayaran PDF terlampir.";
+        }
+        self::record($order, $type, $body);
+    }
 
     public static function record(Order $order, string $type, string $body, string $channel = 'email', ?CourseSession $session = null, int $revision = 0): void
     {

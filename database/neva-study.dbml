@@ -33,6 +33,7 @@ Enum notification_channel {
 }
 
 Enum notification_type {
+  payment_submitted
   payment_approved
   payment_rejected
   schedule_reminder
@@ -173,14 +174,15 @@ Table bank_accounts {
 
 Table orders {
   id bigint [pk, increment, note: 'ID unik pesanan.']
-  is_demo boolean [not null, default: false, note: 'Pesanan contoh dari seeder. Dikecualikan dari seluruh pengiriman notifikasi eksternal.']
+  is_demo boolean [not null, default: false, note: 'Pesanan seeder atau simulasi rekening contoh. Hanya checkout simulasi baru di lokal yang boleh menerima pesan.']
+  delivery_enabled boolean [not null, default: false, note: 'Izin kirim untuk checkout baru. Pesanan lama dan seeder tetap diblokir.']
   order_number varchar(40) [not null, unique, note: 'Nomor referensi unik untuk pelacakan transaksi.']
   bank_account_id bigint [not null, ref: > bank_accounts.id, note: 'Rekening tujuan yang dipilih pembeli untuk pembayaran ini.']
   course_package_id bigint [ref: > course_packages.id, note: 'Paket yang dibeli, kosong untuk produk digital.']
   digital_product_id bigint [ref: > digital_products.id, note: 'Produk yang dibeli, kosong untuk paket belajar.']
   customer_name varchar(255) [not null, note: 'Nama pembeli atau perwakilan kelompok.']
   customer_email varchar(255) [not null, note: 'Alamat penerima kuitansi dan undangan Google Drive untuk produk digital.']
-  customer_whatsapp varchar(20) [note: 'Nomor penerima konfirmasi dan pengingat, wajib untuk paket belajar.']
+  customer_whatsapp varchar(20) [note: 'Wajib untuk checkout baru kelas dan produk digital. Data lama dapat kosong.']
 
   // Nama dan harga saat pemesanan tetap tersimpan saat katalog berubah.
   item_name varchar(255) [not null, note: 'Nama paket atau produk saat dipesan.']
@@ -191,6 +193,7 @@ Table orders {
   total_price bigint [not null, check: `total_price >= 0`, note: 'Jumlah yang harus ditransfer setelah memperhitungkan peserta tambahan.']
 
   payment_proof_file_id bigint [not null, ref: > files.id, note: 'Berkas bukti transfer yang diunggah pemesan untuk verifikasi manual.']
+  payment_receipt_file_id bigint [ref: > files.id, note: 'PDF privat untuk email persetujuan dan pengiriman ulang.']
   payment_submitted_at datetime [not null, note: 'Waktu pemesan menyerahkan bukti transfer.']
   status order_status [not null, default: 'pending', note: 'Tahap verifikasi pembayaran atau pengembalian dana.']
   reviewed_at datetime [note: 'Waktu admin memutuskan hasil verifikasi pembayaran.']

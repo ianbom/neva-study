@@ -138,7 +138,30 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background text-foreground capitalize;
+    }
+
+    button,
+    select,
+    option,
+    input::file-selector-button {
+        @apply capitalize;
+    }
+
+    input,
+    textarea,
+    [contenteditable],
+    code,
+    pre,
+    kbd,
+    bdi,
+    a[href^='mailto:'] {
+        @apply normal-case;
+    }
+
+    input:not([type='email'], [type='url'], [type='password'])::placeholder,
+    textarea::placeholder {
+        @apply capitalize;
     }
 }
 

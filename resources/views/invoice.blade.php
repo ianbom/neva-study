@@ -14,8 +14,40 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bukti pembayaran · {{ $order->order_number }} · NAVA Study</title>
+    <title>Bukti Pembayaran · {{ $order->order_number }} · NAVA Study</title>
     <style>
+        @if ($pdf ?? false)
+        @page { size: A4; margin: 32pt }
+        body { margin: 0; border-top: 5pt solid #4b146c; font: 10pt/1.5 "DejaVu Sans"; color: #281b30; overflow-wrap: break-word }
+        h1, h2, dl, dd, p { margin: 0 }
+        h1, h2, dt, th, caption, .total { text-transform: capitalize }
+        header, .meta, .parties, .settlement, footer { padding: 16pt 0 }
+        header img { width: 130pt; height: auto; margin-top: 10pt }
+        header div, .meta div, .parties section, .settlement > *, footer > * { display: inline-block; vertical-align: top }
+        header div { width: 390pt; text-align: right }
+        h1 { font-size: 21pt; color: #4b146c }
+        .status { color: #176341; font-weight: bold }
+        .status svg { display: none }
+        .meta div { width: 32%; font-size: 9pt }
+        dt, h2, caption, thead th { font-size: 9pt; color: #4b146c; font-weight: bold }
+        .parties { padding: 16pt; background: #f4e8fc }
+        .parties section { width: 49% }
+        .right { text-align: right }
+        .details { margin: 22pt 0 5pt }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed }
+        caption { text-align: left; padding-bottom: 8pt }
+        th, td { border-bottom: 1pt solid #e4dce9; padding: 10pt 3pt; text-align: right; vertical-align: top; font-size: 9pt }
+        thead th { border-color: #4b146c }
+        tr > :first-child { width: 39%; text-align: left }
+        tr > :nth-child(2) { width: 12%; text-align: center }
+        th span { display: block; font-weight: normal; color: #62566b; font-size: 8pt }
+        .bank { width: 50% }
+        .total { width: 42%; padding: 12pt; background: #4b146c; color: white; border-left: 4pt solid #e5b135 }
+        .total strong { display: block; font-size: 16pt }
+        .note, footer { border-top: 1pt solid #e4dce9; padding: 16pt 0; font-size: 9pt; color: #62566b }
+        footer strong { width: 73% }
+        footer a, footer strong { color: #4b146c; text-decoration: none }
+        @else
         @font-face {
             font-family: Geist;
             src: url("data:font/woff2;base64,{{ base64_encode(file_get_contents(resource_path('fonts/geist.woff2'))) }}") format("woff2");
@@ -28,7 +60,8 @@
         }
         * { box-sizing: border-box }
         :root { --purple: #4b146c; --gold: #e5b135; --muted: #62566b; --line: #e4dce9 }
-        body { margin: 0; color: #281b30; background: #f2eff5; font: 14px/1.5 Geist, Arial, sans-serif; font-variant-numeric: tabular-nums }
+        body { margin: 0; color: #281b30; background: #f2eff5; font: 14px/1.5 Geist, Arial, sans-serif; font-variant-numeric: tabular-nums; text-transform: capitalize }
+        bdi { text-transform: none }
         article { --pad: 48px; margin: 32px auto; width: min(100%, 210mm); min-height: 297mm; display: flex; flex-direction: column; background: white; box-shadow: 0 12px 50px #281b3012; overflow-wrap: anywhere }
         article::before { content: ""; height: 7px; background: linear-gradient(110deg, var(--purple) 78%, var(--gold) 78%) }
         header, .meta, .parties, .settlement, footer { display: flex; justify-content: space-between; gap: 24px; padding-inline: var(--pad) }
@@ -36,10 +69,10 @@
         header img { width: 190px; max-width: 38%; height: auto }
         header div, .right { text-align: right }
         h1, h2, p, dl, dd { margin: 0 }
-        h1 { font: 900 44px/1 "Big Shoulders", Impact, sans-serif; text-transform: uppercase; color: var(--purple) }
+        h1 { font: 900 44px/1 "Big Shoulders", Impact, sans-serif; color: var(--purple) }
         .status { display: inline-flex; align-items: center; gap: 7px; border: 1px solid; margin-top: 12px; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 650; color: #176341; background: #edf8ef }
         .status svg { width: 15px; height: 15px }
-        dt, h2, caption { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--purple) }
+        dt, h2, caption { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .09em; color: var(--purple) }
         .meta { padding-block: 0 26px }
         .meta dt { color: var(--muted); letter-spacing: .05em }
         .meta dd { margin-top: 3px; font-weight: 600 }
@@ -101,6 +134,7 @@
             tr, .settlement, .note, footer { break-inside: avoid }
             .total { border: 1px solid var(--purple); border-left: 5px solid var(--gold) }
         }
+        @endif
     </style>
 </head>
 <body>
@@ -132,8 +166,8 @@
         </section>
         <section class="right">
             <h2>Pemesan</h2>
-            <strong>{{ $order->customer_name }}</strong>
-            <p>{{ $order->customer_email }}</p>
+            <strong><bdi>{{ $order->customer_name }}</bdi></strong>
+            <p><bdi>{{ $order->customer_email }}</bdi></p>
             @if ($order->customer_whatsapp)
                 <p>{{ $order->customer_whatsapp }}</p>
             @endif
@@ -190,7 +224,7 @@
     <section class="note">
         <h2>Catatan</h2>
         @if ($course)
-            <p>Pembayaran kelas sudah diverifikasi. Gunakan kode akses yang dikirim terpisah untuk melihat jadwal belajar. Simpan nomor pesanan jika perlu menghubungi admin.</p>
+            <p>Pembayaran kelas sudah diverifikasi. Buka Cek Pesanan di situs NAVA Study dengan nomor pesanan dan WhatsApp yang dipakai saat memesan untuk melihat jadwal belajar.</p>
         @else
             <p>Pembayaran produk digital sudah diverifikasi. Admin memberikan akses Google Drive melalui email pemesan. Jika undangan belum diterima, hubungi admin dengan menyertakan nomor pesanan.</p>
         @endif

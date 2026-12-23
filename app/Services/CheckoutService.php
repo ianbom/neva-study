@@ -6,6 +6,7 @@ use App\Models\BankAccount;
 use App\Models\CoursePackage;
 use App\Models\DigitalProduct;
 use App\Models\File;
+use App\Models\Notification;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,14 +90,14 @@ class CheckoutService
                 $total = $students === null ? $base : Order::total($base, $students, $item['includedStudents'], $item['extraStudentPrice']);
                 $proof = File::store($data['image'], 'local');
 
-                return Order::create([
+                $order = Order::create([
                     'order_number' => $form['number'],
                     'course_package_id' => $digital ? null : $id,
                     'digital_product_id' => $digital ? $id : null,
                     'bank_account_id' => $bankId,
                     'customer_name' => $data['name'],
                     'customer_email' => mb_strtolower($data['email']),
-                    'customer_whatsapp' => isset($data['whatsapp']) ? preg_replace('/^(?:0|\+62)/', '62', $data['whatsapp']) : null,
+                    'customer_whatsapp' => preg_replace('/^(?:0|\+62)/', '62', $data['whatsapp']),
                     'item_name' => $item['name'],
                     'student_count' => $students,
                     'base_price' => $base,
@@ -107,7 +108,11 @@ class CheckoutService
                     'payment_submitted_at' => now(),
                     'status' => 'pending',
                     'is_demo' => $account['demo'],
+                    'delivery_enabled' => ! $account['demo'] || app()->isLocal(),
                 ]);
+                Notification::payment($order, 'payment_submitted', 'Bukti pembayaran sudah diterima. Admin sedang memeriksa pesanan Anda. Tidak perlu transfer ulang.');
+
+                return $order;
             });
         } catch (\Throwable $e) {
             $proof?->discard();

@@ -10,9 +10,9 @@
 | NS-04 | Rekening | Pemilihan rekening aktif dan pemeriksaan rekening lama diuji di [CheckoutTest](../../tests/Feature/CheckoutTest.php). |
 | NS-05 | Verifikasi | Direncanakan |
 | NS-06 | Refund | Direncanakan |
-| NS-07 | Kode akses | Direncanakan |
+| NS-07 | Cek Pesanan kelas dengan nomor pesanan dan WhatsApp | Tersedia |
 | NS-08 | Pertemuan | Direncanakan |
-| NS-09 | Penjadwalan | Direncanakan |
+| NS-09 | Pengajuan dan keputusan perubahan jadwal per sesi | Tersedia |
 | NS-10 | Pengingat | Direncanakan |
 | NS-11 | Pengiriman | Direncanakan |
 | NS-12 | Produk digital | Pelajar membeli PDF atau video tanpa akun, mengunggah bukti transfer dan menerima undangan Drive dari admin setelah verifikasi. |

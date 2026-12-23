@@ -9,7 +9,8 @@ Salin [.env.example](../../.env.example) hanya jika belum ada konfigurasi lokal.
 | Sesi | SESSION_DRIVER, SESSION_LIFETIME, SESSION_ENCRYPT, SESSION_SECURE_COOKIE | Sesi server dan perlindungan cookie HTTPS |
 | Penyimpanan | FILESYSTEM_DISK | Disk bawaan. Pilih disk privat eksplisit untuk bukti dan disk publik khusus gambar katalog. |
 | Antrean | QUEUE_CONNECTION, CACHE_STORE | Antrean basis data serta cache dengan lock bersama untuk cron |
-| Gmail | MAIL_MAILER, MAIL_SCHEME, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME | SMTP terenkripsi dan akun pengirim yang diizinkan |
-| Fonnte | FONNTE_TOKEN | Variabel usulan untuk kredensial API server, belum ada di contoh environment |
+| Email | MAIL_MAILER, MAIL_SCHEME, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME | SMTP terenkripsi dan akun pengirim yang diizinkan penyedia |
+| Fonnte | FONNTE_TOKEN | Token perangkat WhatsApp untuk pengiriman dari server |
+| Notifikasi | STUDY_DELIVERY_ENABLED | Aktifkan dengan true setelah migrasi dan konfigurasi SMTP serta Fonnte. Nilai bawaan false. |
 
 Verifikasi konfigurasi dengan pemeriksaan tersanitasi. Jaga APP_KEY dan cadangan kunci tetap terpisah dari dump. Kehilangannya berisiko membuat kode akses dan pesan terenkripsi tidak terbaca.

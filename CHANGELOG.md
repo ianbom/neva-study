@@ -6,6 +6,12 @@ Catatan mengikuti Keep a Changelog. Tanggal menggunakan format tahun-bulan-hari.
 
 ### Added
 
+- 2026-12-23 — PDF bukti pembayaran tersimpan saat persetujuan dan dapat dibuka admin dari daftar serta detail pesanan kelas dan produk digital.
+
+- 2026-12-23 — Cek Pesanan membuka status kelas dengan nomor pesanan dan WhatsApp. Pemesan kelas lunas dapat mengajukan perubahan per sesi. Keputusan admin dikirim melalui email dan WhatsApp.
+
+- 2026-12-23 — Notifikasi email dan WhatsApp untuk checkout, persetujuan dan penolakan pesanan kelas serta produk digital. Email menyertakan PDF saat lunas dan gambar transfer balik saat refund selesai.
+
 - 2026-12-23 — Pembelian PDF dan video dari katalog dengan bukti transfer, verifikasi admin dan status undangan Google Drive.
 
 - 2026-12-23 — Pratinjau lokal bukti pembayaran di `/invoice/preview` untuk kelas dan produk digital.
@@ -24,6 +30,20 @@ Catatan mengikuti Keep a Changelog. Tanggal menggunakan format tahun-bulan-hari.
 - 2026-12-22 — PRD, desain awal, pedoman teknis, operasional dan kontribusi untuk menyelaraskan persiapan MVP. Parser Mermaid menerima ERD dan kedua alur sistem.
 
 ### Changed
+
+- 2026-12-23 — Ringkasan notifikasi admin memakai jarak untuk memisahkan nomor pesanan, status, dan jumlah percobaan.
+
+- 2026-12-23 — Halaman dan aksi admin menggunakan URL langsung. Pembuatan katalog memakai POST dan perubahan data memakai PATCH.
+
+- 2026-12-23 — Label dan nomor dekoratif dalam kurung siku dihapus dari halaman pelajar.
+
+- 2026-12-23 — Persetujuan pembayaran kelas dan bukti pembayaran memakai petunjuk Cek Pesanan sebagai pengganti kode akses terpisah.
+
+- 2026-12-23 — Seeder memakai 10 potret mentor dan 12 foto mata pelajaran berbeda dari aset lokal. Menjalankan ulang seeder hanya mengganti gambar bawaan lama.
+
+- 2026-12-23 — Sidebar admin memisahkan Transaksi Kelas dan Transaksi Produk Digital. Setiap grup memiliki daftar pesanan, verifikasi pembayaran, refund dan jumlah antrean sendiri.
+
+- 2026-12-23 — Setiap kata pada teks antarmuka dan bukti pembayaran diawali huruf kapital. Nilai formulir, email dan kode tetap mengikuti sumbernya.
 
 - 2026-12-23 — `/digital-products` mengikuti tata letak, navigasi responsif, dan palet ungu beranda.
 

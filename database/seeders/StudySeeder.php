@@ -14,14 +14,20 @@ use App\Models\ScheduleChange;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class StudySeeder extends Seeder
 {
-    private function picture(string $text, string $disk, int $i): File
+    private function photo(string $name): File
     {
-        $path = "study-demo/$disk-$i.png";
+        return File::store(new UploadedFile(public_path("coursiva/$name.jpg"), "$name.jpg", test: true), 'public');
+    }
+
+    private function proof(string $text, int $i): File
+    {
+        $path = "study-demo/local-$i.png";
         $img = imagecreatetruecolor(640, 320);
         if (! $img) {
             throw new \RuntimeException('GD tidak tersedia.');
@@ -33,16 +39,16 @@ class StudySeeder extends Seeder
         imagefilledrectangle($img, 0, 280, 640, 320, $gold);
         imagestring($img, 5, 40, 75, 'NAVA STUDY   /   CONTOH', $gold);
         imagestring($img, 5, 40, 145, $text, $white);
-        imagestring($img, 4, 40, 210, $disk === 'local' ? 'BUKAN BUKTI TRANSFER ASLI' : 'Understand More, Achieve Better.', $white);
+        imagestring($img, 4, 40, 210, 'BUKAN BUKTI TRANSFER ASLI', $white);
         ob_start();
         imagepng($img);
         $bytes = (string) ob_get_clean();
-        if (! Storage::disk($disk)->put($path, $bytes)) {
+        if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Gagal menyimpan gambar contoh.');
         }
 
         return File::create([
-            'disk' => $disk,
+            'disk' => 'local',
             'path' => $path,
             'original_name' => basename($path),
             'mime_type' => 'image/png',
@@ -53,28 +59,64 @@ class StudySeeder extends Seeder
 
     public function run(): void
     {
-        if (! app()->environment(['local', 'testing']) || Order::where('is_demo', true)->exists()) {
+        if (! app()->environment(['local', 'testing'])) {
             return;
         }
         DB::transaction(function (): void {
             $today = now('Asia/Jakarta')->startOfDay();
-            $names = [
-                'Statistika Bisnis',
-                'Manajemen Keuangan',
-                'Akuntansi Biaya',
-                'Manajemen Kuantitatif',
-                'Analisis Laporan Keuangan',
-                'Ekonomi Mikro',
-                'Ekonomi Makro',
-                'Manajemen Strategi',
-                'Bisnis Internasional',
-                'Manajemen Pemasaran',
-                'Manajemen Operasi',
-                'Akuntansi Dasar',
+            $lessons = [
+                ['Statistika Bisnis', 'data-ai'],
+                ['Manajemen Keuangan', 'practical-sql'],
+                ['Akuntansi Biaya', 'ai-workflows'],
+                ['Manajemen Kuantitatif', 'design'],
+                ['Analisis Laporan Keuangan', 'development'],
+                ['Ekonomi Mikro', 'product-discovery-101'],
+                ['Ekonomi Makro', 'workshop'],
+                ['Manajemen Strategi', 'growth-marketing-lab'],
+                ['Bisnis Internasional', 'hired'],
+                ['Manajemen Pemasaran', 'marketing'],
+                ['Manajemen Operasi', 'team'],
+                ['Akuntansi Dasar', 'plan'],
             ];
-            $mentors = $subjects = $courses = $products = $banks = $pictures = [];
-            foreach ($names as $i => $name) {
-                $image = $pictures[] = $this->picture($name, 'public', $i);
+            $teachers = [
+                ['Ayu Prameswari', 'aiko'],
+                ['Bayu Setiawan', 'lucas'],
+                ['Dian Puspita', 'priya'],
+                ['Farhan Hakim', 'mentor-presentation'],
+                ['Indah Susanti', 'asha'],
+                ['Ratna Utami', 'mei'],
+                ['Yusuf Firmansyah', 'daniel'],
+                ['Dewi Anggraeni', 'nadia'],
+                ['Ilham Akbar', 'marcus'],
+                ['Adit Kurniawan', 'mentor-project'],
+            ];
+            if (Order::where('is_demo', true)->exists()) {
+                $legacy = File::where('disk', 'public')->where('path', 'like', 'study-demo/public-%.png')->pluck('id', 'path');
+                foreach ($lessons as $i => [$name, $photo]) {
+                    $id = $legacy->get("study-demo/public-$i.png");
+                    if (! $id) {
+                        continue;
+                    }
+                    $subject = Subject::where('name', $name)->where('image_file_id', $id)->first();
+                    $subject?->update(['image_file_id' => $this->photo($photo)->id]);
+                }
+                foreach ($teachers as $i => [, $photo]) {
+                    $id = $legacy->get("study-demo/public-$i.png");
+                    if (! $id) {
+                        continue;
+                    }
+                    $mentor = User::where('email', "mentor$i@nava.test")->where('role', 'mentor')->where('photo_file_id', $id)->first();
+                    if ($mentor) {
+                        $mentor->photo_file_id = $this->photo($photo)->id;
+                        $mentor->save();
+                    }
+                }
+
+                return;
+            }
+            $mentors = $subjects = $courses = $products = $banks = [];
+            foreach ($lessons as $i => [$name, $photo]) {
+                $image = $this->photo($photo);
                 $subject = $subjects[] = Subject::create([
                     'name' => $name,
                     'description' => 'Latihan dan pembahasan soal '.$name,
@@ -92,25 +134,14 @@ class StudySeeder extends Seeder
                     'is_active' => $i !== 11,
                 ]);
             }
-            foreach ([
-                'Ayu Prameswari',
-                'Bayu Setiawan',
-                'Dian Puspita',
-                'Farhan Hakim',
-                'Indah Susanti',
-                'Ratna Utami',
-                'Yusuf Firmansyah',
-                'Dewi Anggraeni',
-                'Ilham Akbar',
-                'Adit Kurniawan',
-            ] as $i => $name) {
+            foreach ($teachers as $i => [$name, $photo]) {
                 $mentors[] = User::factory()->create([
                     'name' => $name,
                     'email' => "mentor$i@nava.test",
                     'phone' => '08000000'.(2000 + $i),
                     'role' => 'mentor',
                     'is_active' => true,
-                    'photo_file_id' => $pictures[$i]->id,
+                    'photo_file_id' => $this->photo($photo)->id,
                     'password' => bin2hex(random_bytes(16)),
                 ]);
             }
@@ -125,7 +156,7 @@ class StudySeeder extends Seeder
             for ($i = 0; $i < 24; $i++) {
                 $a = $i % 12;
                 $c = $courses[] = CoursePackage::create([
-                    'name' => 'Paket '.$names[$a].($i < 12 ? ' A' : ' B'),
+                    'name' => 'Paket '.$subjects[$a]->name.($i < 12 ? ' A' : ' B'),
                     'description' => 'Empat pertemuan tatap muka di Surabaya.',
                     'subject_id' => $subjects[$a]->id,
                     'base_price' => 900000 + $a * 50000,
@@ -183,7 +214,7 @@ class StudySeeder extends Seeder
                 $count = $isCourse ? 9 + $i % 4 : null;
                 $price = $item instanceof CoursePackage ? $item->base_price : $item->price;
                 $total = $isCourse ? Order::total($price, (int) $count, 9, 100000) : $price;
-                $proof = $this->picture("$num / Rp".number_format($total, 0, ',', '.'), 'local', $i);
+                $proof = $this->proof("$num / Rp".number_format($total, 0, ',', '.'), $i);
                 $o = new Order([
                     'order_number' => $num,
                     'is_demo' => true,
@@ -206,16 +237,13 @@ class StudySeeder extends Seeder
                     'rejection_reason' => $status === 'rejected' ? 'Mutasi tidak sesuai' : null,
                 ]);
                 $o->created_at = $time;
-                if ($isCourse && $status === 'paid') {
-                    $o->issueCode();
-                }
                 $o->save();
                 if ($status === 'refunded') {
                     Refund::create([
                         'order_id' => $o->id,
                         'amount' => $total,
                         'reason' => 'Transfer kedua terkonfirmasi',
-                        'refund_proof_file_id' => $this->picture("Refund $num / Rp$total", 'local', 100 + $i)->id,
+                        'refund_proof_file_id' => $this->proof("Refund $num / Rp$total", 100 + $i)->id,
                         'refunded_at' => $time->addHours(3),
                     ]);
                 }

@@ -7,11 +7,11 @@
 | Detail paket | Periksa semua sesi dan tarif, lalu pilih Pesan Kelas | Cegah pembukaan formulir baru bila paket sudah terjual |
 | Publik · produk digital | Cari produk di `/digital-products`, pilih jenis produk, lalu buka rincian. | Tampilkan pesan saat katalog kosong dan tombol Hapus filter bila pencarian tidak cocok. |
 | Detail produk | Periksa format, harga dan keterangan materi. Pilih Beli Sekarang. | Jelaskan bahwa admin mengirim undangan Drive setelah verifikasi pembayaran. |
-| Pembayaran produk digital | Isi nama dan email penerima Drive, pilih rekening dan unggah bukti transfer. WhatsApp opsional. | Tampilkan nomor pesanan, total, email penerima dan status verifikasi atau undangan. |
+| Pembayaran produk digital | Isi nama, WhatsApp dan email penerima Drive, pilih rekening dan unggah bukti transfer. | Tampilkan nomor pesanan, total, email penerima dan status verifikasi atau undangan. |
 | Pembayaran kelas | Isi nama, WhatsApp, email dan jumlah pelajar. Periksa total, pilih rekening dan unggah bukti transfer privat. | Tanpa rekening aktif, hentikan transfer. Jika identitas rekening berubah, simpan bukti dan hubungi admin tanpa transfer ulang. |
-| Konfirmasi | Salin nomor pesanan dan pahami status pending | Pisahkan nomor referensi dari kode akses yang dikirim setelah lunas |
-| Dokumen pembayaran | Periksa rincian biaya kelas atau produk digital di ponsel atau cetak A4 | Terbitkan bukti pembayaran hanya untuk pesanan lunas dengan waktu verifikasi tercatat. Sembunyikan kode akses dan tautan privat. |
-| Cek jadwal | Masukkan kode, pilih sesi dan usulkan waktu baru | Pesan generik untuk kode salah. Tampilkan waktu lama selama pending |
+| Konfirmasi | Salin nomor pesanan dan pahami status pending | Tautkan Cek Pesanan untuk kelas |
+| Dokumen pembayaran | Periksa rincian biaya kelas atau produk digital di ponsel atau cetak A4 | Terbitkan bukti pembayaran hanya untuk pesanan lunas dengan waktu verifikasi tercatat. Untuk kelas, sertakan petunjuk Cek Pesanan. |
+| Cek Pesanan | Masukkan nomor pesanan dan WhatsApp, lalu lihat status kelas | Gunakan pesan generik jika pasangan salah. Kelas lunas menampilkan sesi dan menerima usulan waktu baru. Jadwal lama berlaku selama pending. |
 | Staf · masuk | Masuk dengan akun aktif | Arahkan sesuai peran. Jangan tampilkan pendaftaran pelajar |
 | Mentor · dashboard dan agenda | Baca pertemuan berikutnya dan agenda berdasarkan tanggal | Tampilkan keterangan bila belum ditugaskan |
 | Admin | Buka [daftar kerja](admin/DESIGN.md) | Tampilkan filter dan jumlah pekerjaan tersisa |

@@ -161,7 +161,6 @@ export default function Courses({ courses }: { courses: CoursePackage[] }) {
                         alt=""
                         fetchPriority="high"
                     />
-                    <span>[Paket Belajar]</span>
                     <h1>
                         Pilih kelas.
                         <br />
@@ -189,9 +188,7 @@ export default function Courses({ courses }: { courses: CoursePackage[] }) {
                 </div>
                 <div id="package-list">
                     <h2>Paket Belajar</h2>
-                    <span role="status">
-                        [{filtered.length} kelas tersedia]
-                    </span>
+                    <span role="status">{filtered.length} kelas tersedia</span>
                 </div>
                 {filtered.slice(offset, offset + pageSize).map((course) => (
                     <PackageCard key={course.id} course={course} />

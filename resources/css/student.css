@@ -63,7 +63,6 @@
     }
     & h1,
     & h2 {
-        text-transform: uppercase;
         letter-spacing: -0.005em;
     }
     & h1 {
@@ -337,9 +336,6 @@
     & .section-heading > div {
         max-width: 720px;
     }
-    & .section-heading small {
-        margin-bottom: 20px;
-    }
     & :is(.section-heading, .step, .question, .closing, .timeline) p {
         font-size: var(--intro);
         line-height: 1.5;
@@ -382,9 +378,6 @@
     & .path-panel .section-heading > div,
     .path-panel p {
         max-width: none;
-    }
-    & .path-panel .section-heading small {
-        margin-bottom: 16px;
     }
     & .path-desktop {
         display: grid;
@@ -577,10 +570,6 @@
     }
     & .mentors article p {
         color: var(--tint);
-    }
-    & .mentors small {
-        color: var(--gold);
-        margin-top: 16px;
     }
     & .mentors img {
         width: 100%;

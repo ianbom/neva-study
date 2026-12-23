@@ -10,7 +10,7 @@ class ReviewPaymentRequest extends StudyRequest
     public function rules(): array
     {
         return [
-            'decision' => 'bail|required|string|in:approve,reject,duplicate',
+            'decision' => 'bail|required|string|in:approve,reject,duplicate,refund',
             'confirmed' => 'exclude_if:decision,reject|accepted',
             'reason' => 'exclude_unless:decision,reject|required|string|max:2000',
         ];
@@ -26,7 +26,7 @@ class ReviewPaymentRequest extends StudyRequest
     public function messages(): array
     {
         return [...parent::messages(),
-            'decision.in' => 'Pilih setujui, tolak, atau konfirmasi transfer kedua.',
+            'decision.in' => 'Pilih setujui, tolak, refund produk digital atau konfirmasi transfer kedua.',
             'confirmed.accepted' => 'Centang konfirmasi setelah memeriksa mutasi rekening.',
             'reason.required' => 'Tuliskan alasan penolakan pembayaran.',
         ];

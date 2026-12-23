@@ -148,7 +148,7 @@ export function ThemeControls({
                                         : undefined
                                 }
                             >
-                                <p className="mb-2 text-xs leading-[18px] font-medium text-muted-foreground uppercase">
+                                <p className="mb-2 text-xs leading-[18px] font-medium text-muted-foreground">
                                     {key}
                                 </p>
                                 <div

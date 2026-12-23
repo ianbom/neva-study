@@ -3,26 +3,30 @@
 namespace App\Http\Requests\Admin;
 
 use App\Http\Requests\StudyRequest;
-use Illuminate\Validation\Rule;
 
 class DashboardRequest extends StudyRequest
 {
     protected $redirectRoute = 'dashboard';
 
+    protected function prepareForValidation(): void
+    {
+        abort_if($this->hasAny(['page', 'action', 'id']), 404);
+    }
+
+    /** @return array<string,mixed> */
+    public function validationData(): array
+    {
+        return [...$this->query(), 'id' => $this->route('id')];
+    }
+
     /** @return array<string,mixed> */
     public function rules(): array
     {
-        $numericId = in_array($this->input('page'), ['notifikasi', 'paket-belajar', 'produk-digital'], true);
+        $numericId = in_array($this->route('page'), ['notifikasi', 'paket-belajar', 'produk-digital'], true);
 
         return [
-            'page' => 'nullable|string|in:mata-pelajaran,mentor,rekening-bank,paket-belajar,jadwal-belajar,perubahan-jadwal,produk-digital,akses-drive,pesanan,verifikasi-pembayaran,refund,pelajar,notifikasi',
-            'action' => [
-                'nullable',
-                Rule::in(in_array($this->input('page'), ['paket-belajar', 'produk-digital'], true) ? ['create', 'edit'] : []),
-            ],
             'id' => [
                 'bail',
-                'required_if:action,edit',
                 'nullable',
                 ...($numericId ? ['integer', 'min:1'] : ['string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/']),
             ],
@@ -45,8 +49,6 @@ class DashboardRequest extends StudyRequest
     public function attributes(): array
     {
         return [
-            'page' => 'halaman admin',
-            'action' => 'tindakan',
             'id' => 'ID data',
             'q' => 'kata pencarian',
             'p' => 'nomor halaman',
@@ -66,7 +68,6 @@ class DashboardRequest extends StudyRequest
         return [
             ...parent::messages(),
             'p.max' => 'Nomor halaman maksimal 1.000.000.',
-            'id.required_if' => 'Pilih data yang ingin diedit.',
             'id.regex' => 'Nomor pesanan tidak valid.',
             'month.date_format' => 'Gunakan bulan yang valid dalam format YYYY-MM.',
             'date.date_format' => 'Gunakan tanggal yang valid dalam format YYYY-MM-DD.',

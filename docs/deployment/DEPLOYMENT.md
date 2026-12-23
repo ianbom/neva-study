@@ -12,7 +12,11 @@
 
 ## Cron dan antrean
 
+Setelah migrasi, aktifkan `STUDY_DELIVERY_ENABLED=true`. Di lokal, jalankan ulang `composer run dev` untuk menyertakan scheduler. Jika memakai server terpisah, jalankan `php artisan schedule:work` satu kali sebagai proses pendamping. Scheduler memproses antrean `study` setiap menit. Checkout lokal baru dengan rekening contoh mengirim pesan nyata. Gunakan hanya alamat dan nomor uji yang diizinkan. Pesanan lama serta data seeder tetap diblokir.
+
 Gunakan satu entri cron setiap menit yang menjalankan `php artisan schedule:run` dari direktori aplikasi dengan path PHP CLI hosting. Rancang scheduler untuk memilih pesan jatuh tempo lalu memproses antrean melalui `php artisan queue:work --stop-when-empty --max-time=45` dengan pencegahan overlap. Sesuaikan durasi job, timeout provider dan retry_after agar job tidak diambil dua worker. Jangan mengasumsikan proses permanen tersedia.
+
+Untuk rilis Cek Pesanan, aktifkan scheduler, SMTP, Fonnte, dan `STUDY_DELIVERY_ENABLED=true` agar keputusan jadwal diproses di email dan WhatsApp. Pengiriman terbatas pada pesanan dengan `delivery_enabled=true`. Pesanan lama dan pesanan dari seeder tetap diblokir.
 
 Pantau waktu cron terakhir, usia pesan tertua, job gagal, processing yang macet, kapasitas disk dan penolakan provider. Jadwal delapan jam adalah waktu target. Pengiriman aktual bergantung pada cron, antrean dan provider.
 

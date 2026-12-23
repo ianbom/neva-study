@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -9,14 +9,24 @@ import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+router.on('navigate', ({ detail }) => {
+    if (detail.type === 'history' && detail.page.component === 'order-lookup') {
+        window.location.reload();
+    }
+});
+
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) =>
+        title
+            ? `${title.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())} - ${appName}`
+            : appName,
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
             case name === 'courses':
             case name === 'checkout':
             case name === 'checkout-success':
+            case name === 'order-lookup':
             case name === 'digital-products':
             case name === 'about':
                 return StudentLayout;

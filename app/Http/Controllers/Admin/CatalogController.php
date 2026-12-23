@@ -12,6 +12,6 @@ class CatalogController
     {
         $catalog->save($kind, $id, $request->validated());
 
-        return in_array($kind, ['paket-belajar', 'produk-digital'], true) ? to_route('dashboard', ['page' => $kind]) : back();
+        return in_array($kind, ['paket-belajar', 'produk-digital'], true) ? to_route('admin.pages.index', ['page' => $kind]) : back();
     }
 }

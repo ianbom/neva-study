@@ -12,7 +12,7 @@ beforeEach(function () {
 });
 
 test('catalog errors identify the invalid field in Indonesian', function (string $kind, array $fields, string $key, string $error) {
-    $this->post(route('admin.catalog', ['kind' => $kind]), $fields)->assertSessionHasErrors([$key => $error]);
+    $this->post(route('admin.catalog.store', ['kind' => $kind]), $fields)->assertSessionHasErrors([$key => $error]);
 })->with([
     ['mata-pelajaran', [], 'name', 'Nama mata pelajaran wajib diisi.'],
     ['mentor', ['phone' => 'abc'], 'phone', 'Nomor WhatsApp harus terdiri dari 8 sampai 15 digit, dengan tanda + opsional di awal.'],
@@ -29,7 +29,7 @@ test('nested session errors specify the failing session without persisting any p
     $subject = Subject::create(['name' => 'Fisika']);
     $mentor = User::factory()->create();
     $session = ['title' => 'Fisika', 'mentor' => $mentor->id, 'date' => '2030-02-12', 'start' => '09:00', 'end' => '10:00'];
-    $this->post('/admin/catalog/paket-belajar', [
+    $this->post('/paket-belajar', [
         'name' => 'Fisika', 'subject' => $subject->id, 'price' => 950000, 'active' => 1, 'included' => 9, 'extra' => 100000,
         'sessions' => [$session, ['date' => '2030-02-30', 'end' => '08:00'] + $session],
     ])->assertSessionHasErrors([
@@ -40,23 +40,23 @@ test('nested session errors specify the failing session without persisting any p
 });
 
 test('invalid dashboard filters return safe validation responses', function () {
-    $this->getJson('/dashboard?page=jadwal-belajar&date=2030-02-30&p=0&sort=unknown')->assertUnprocessable()->assertJsonValidationErrors(['date', 'p', 'sort']);
+    $this->getJson('/jadwal-belajar?date=2030-02-30&p=0&sort=unknown')->assertUnprocessable()->assertJsonValidationErrors(['date', 'p', 'sort']);
 });
 
 test('invalid decisions and refunds leave the order unchanged', function () {
     Storage::fake('public');
     Storage::fake('local');
     $this->seed(StudySeeder::class);
-    $path = '/admin/orders/ORD-7116/';
-    $this->post($path.'review', ['decision' => 'reject'])->assertSessionHasErrors(['reason' => 'Tuliskan alasan penolakan pembayaran.']);
-    $this->post($path.'review', ['decision' => 'approve'])->assertSessionHasErrors(['confirmed' => 'Centang konfirmasi setelah memeriksa mutasi rekening.']);
+    $path = '/pesanan/ORD-7116/';
+    $this->post($path.'verifikasi', ['decision' => 'reject'])->assertSessionHasErrors(['reason' => 'Tuliskan alasan penolakan pembayaran.']);
+    $this->post($path.'verifikasi', ['decision' => 'approve'])->assertSessionHasErrors(['confirmed' => 'Centang konfirmasi setelah memeriksa mutasi rekening.']);
     $this->post($path.'refund', ['time' => 'kemarin', 'amount' => -1, 'image' => UploadedFile::fake()->image('test.png')->size(5121)])->assertSessionHasErrors([
         'time' => 'Masukkan tanggal dan jam transfer balik yang valid dalam WIB.',
         'amount' => 'Nominal refund minimal Rp1.',
         'image' => 'Ukuran gambar maksimal 5 MB.',
     ]);
     $this->assertDatabaseHas('orders', ['order_number' => 'ORD-7116', 'status' => 'pending']);
-    $this->post('/admin/changes/1', ['decision' => 'rejected'])->assertSessionHasErrors(['note' => 'Tuliskan alasan penolakan perubahan jadwal.']);
-    $this->post('/admin/orders/ORD-7142/invite', ['email' => 'fake@example.com'])->assertSessionHasErrors('email');
-    $this->post('/admin/notifications/1/retry', ['recipient' => 'fake@example.com'])->assertSessionHasErrors('recipient');
+    $this->post('/perubahan-jadwal/1/keputusan', ['decision' => 'rejected'])->assertSessionHasErrors(['note' => 'Tuliskan alasan penolakan perubahan jadwal.']);
+    $this->post('/akses-drive/ORD-7142/undangan', ['email' => 'fake@example.com'])->assertSessionHasErrors('email');
+    $this->post('/notifikasi/1/ulang', ['recipient' => 'fake@example.com'])->assertSessionHasErrors('recipient');
 });

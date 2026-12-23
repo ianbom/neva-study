@@ -1,7 +1,6 @@
 import { usePage } from '@inertiajs/react';
-import { menus, go, useAdmin } from '@/components/admin/store';
+import { adminUrl, menus, go, useAdmin } from '@/components/admin/store';
 import { timeLabel } from '@/components/admin/data';
-import { dashboard } from '@/routes';
 import { PanelLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Icon, ProfileMenu } from '@/components/admin-demo';
@@ -165,20 +164,15 @@ export function AppSidebarHeader({
     controls: ReturnType<typeof useAdminTheme>;
 }) {
     const { toggleSidebar } = useSidebar();
-    const { header, page, title, query } = useAdmin();
+    const { header, page, title, action, id } = useAdmin();
     const onDashboard = usePage().component === 'dashboard';
     const failed = header.badges.notifikasi ?? 0;
-    const action = query.get('action');
     const detail =
-        action === 'create'
-            ? 'Tambah'
-            : action === 'edit'
-              ? 'Edit'
-              : query.get('id');
+        action === 'create' ? 'Tambah' : action === 'edit' ? 'Edit' : id;
     const path =
         page && onDashboard
             ? [
-                  { title, href: dashboard({ query: { page } }) },
+                  { title, href: adminUrl(page) },
                   ...(detail ? [{ title: detail, href: '#' }] : []),
               ]
             : breadcrumbs;

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CoursePackage;
 use App\Models\CourseSession;
 use App\Models\Notification;
+use App\Models\Order;
 use App\Models\ScheduleChange;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -13,6 +14,41 @@ use Illuminate\Validation\ValidationException;
 
 class ScheduleService
 {
+    public function propose(Order $order, CourseSession $session, string $revision, string $date, string $start, string $reason): void
+    {
+        DB::transaction(function () use ($order, $session, $revision, $date, $start, $reason): void {
+            CoursePackage::lockForUpdate()->findOrFail($session->course_package_id);
+            $current = CourseSession::lockForUpdate()->findOrFail($session->id);
+            $payment = Order::lockForUpdate()->findOrFail($order->id);
+            abort_unless($payment->status === 'paid' && $payment->course_package_id === $current->course_package_id, 404);
+
+            if ($revision !== self::revision($current)
+                || $current->starts_at->lte(now())
+                || ScheduleChange::where('course_session_id', $current->id)->where('status', 'pending')->lockForUpdate()->first()) {
+                throw ValidationException::withMessages(['session' => 'Sesi sudah berubah, dimulai, atau masih menunggu keputusan. Muat ulang jadwal.']);
+            }
+
+            $starts = CarbonImmutable::parse($date.' '.$start, 'Asia/Jakarta')->utc();
+            if ($starts->lte(now()) || $starts->eq($current->starts_at)) {
+                throw ValidationException::withMessages(['start' => 'Pilih jadwal berbeda yang masih akan datang.']);
+            }
+
+            ScheduleChange::create([
+                'course_session_id' => $current->id,
+                'order_id' => $payment->id,
+                'old_starts_at' => $current->starts_at,
+                'old_ends_at' => $current->ends_at,
+                'old_mentor_id' => $current->mentor_id,
+                'new_starts_at' => $starts,
+                'new_ends_at' => $starts->addSeconds($current->ends_at->getTimestamp() - $current->starts_at->getTimestamp()),
+                'new_mentor_id' => $current->mentor_id,
+                'reason' => $reason,
+                'initiated_by_admin' => false,
+                'status' => 'pending',
+            ]);
+        }, 3);
+    }
+
     /** @param array<string,mixed> $data */
     public function update(CourseSession $session, array $data): void
     {
@@ -22,6 +58,10 @@ class ScheduleService
     public function decide(ScheduleChange $change, string $decision, ?string $note): void
     {
         DB::transaction(function () use ($decision, $note, $change): void {
+            $original = $change->courseSession;
+            if ($original) {
+                CoursePackage::lockForUpdate()->findOrFail($original->course_package_id);
+            }
             $proposal = ScheduleChange::lockForUpdate()->findOrFail($change->id);
             $session = $proposal->courseSession;
             $order = $proposal->order;
@@ -29,8 +69,11 @@ class ScheduleService
                 throw ValidationException::withMessages(['status' => 'Pengajuan ini sudah diproses atau tidak sesuai dengan pesanan lunas. Muat ulang daftar.']);
             }
             if ($decision === 'rejected') {
+                if (blank($note)) {
+                    throw ValidationException::withMessages(['note' => 'Tuliskan alasan penolakan perubahan jadwal.']);
+                }
                 $proposal->update(['status' => 'rejected', 'reviewed_at' => now(), 'admin_notes' => $note]);
-                Notification::record($order, 'schedule_rejected', 'Perubahan ditolak. '.$proposal->admin_notes, 'whatsapp', $session, $proposal->id);
+                self::notify($order, $session, $proposal);
             } else {
                 self::change($session, [
                     'mentor_id' => $proposal->new_mentor_id,
@@ -118,7 +161,7 @@ class ScheduleService
         $order = $package->paidOrder()->lockForUpdate()->first();
         if ($proposal) {
             $proposal->refresh();
-            if ($proposal->status !== 'pending' || $proposal->order_id !== $order?->id || $proposal->old_mentor_id !== $s->mentor_id || ! $proposal->old_starts_at->eq($s->starts_at) || ! $proposal->old_ends_at->eq($s->ends_at)) {
+            if ($proposal->status !== 'pending' || $proposal->order_id !== $order?->id || $proposal->old_mentor_id !== $s->mentor_id || ! $proposal->old_starts_at->eq($s->starts_at) || ! $proposal->old_ends_at->eq($s->ends_at) || $s->starts_at->lte(now()) || $proposal->new_starts_at->lte(now())) {
                 throw ValidationException::withMessages(['session' => 'Pengajuan sudah kedaluwarsa.']);
             }
         } elseif ($version !== self::revision($s)) {
@@ -147,8 +190,24 @@ class ScheduleService
         $change->fill(['status' => 'approved', 'reviewed_at' => now(), 'admin_notes' => $note])->save();
         ScheduleChange::where('course_session_id', $s->id)->where('status', 'pending')->update(['status' => 'cancelled', 'reviewed_at' => now()]);
         Notification::where('course_session_id', $s->id)->where('type', 'schedule_reminder')->whereIn('status', ['failed', 'pending'])->update(['status' => 'cancelled']);
-        $when = $s->starts_at->setTimezone('Asia/Jakarta')->format('d-m-Y H:i');
-        Notification::record($order, 'schedule_changed', "Jadwal {$s->title} diperbarui: $when WIB. {$s->notes}", 'whatsapp', $s, $change->id);
+        self::notify($order, $s, $change);
         Notification::remind($order, $s, $change->id);
+    }
+
+    private static function notify(Order $order, CourseSession $session, ScheduleChange $change): void
+    {
+        $format = fn (CarbonImmutable $time): string => $time->setTimezone('Asia/Jakarta')->format('d-m-Y H:i').' WIB';
+        $before = $format($change->old_starts_at).' – '.$format($change->old_ends_at);
+        $after = $format($change->new_starts_at).' – '.$format($change->new_ends_at);
+        $rejected = $change->status === 'rejected';
+        $result = match (true) {
+            $rejected => "Pengajuan ditolak. Alasan: {$change->admin_notes}",
+            $change->initiated_by_admin => "Jadwal diubah oleh admin. Jadwal baru: {$after}.",
+            default => "Pengajuan disetujui. Jadwal baru: {$after}.",
+        };
+        $body = "{$order->item_name} · Sesi {$session->session_number} {$session->title}\nJadwal semula: {$before}.\n{$result}";
+        foreach (['email', 'whatsapp'] as $channel) {
+            Notification::record($order, $rejected ? 'schedule_rejected' : 'schedule_changed', $body, $channel, $session, $change->id);
+        }
     }
 }

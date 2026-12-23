@@ -17,17 +17,26 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderService
 {
+    public function __construct(private readonly PaymentReceipt $receipts) {}
+
     public function review(Order $order, string $decision, ?string $reason): void
     {
         DB::transaction(function () use ($order, $decision, $reason): void {
             $package = $order->course_package_id ? CoursePackage::lockForUpdate()->findOrFail($order->course_package_id) : null;
             $payment = Order::lockForUpdate()->findOrFail($order->id);
             $this->requireStatus($payment, 'pending');
+            Notification::where('order_id', $payment->id)->where('type', 'payment_submitted')
+                ->whereIn('status', ['pending', 'failed'])->update(['status' => 'cancelled']);
             $payment->reviewed_at = now();
             if ($decision === 'reject') {
                 $payment->status = 'rejected';
                 $payment->rejection_reason = $reason ?? throw ValidationException::withMessages(['reason' => 'Tuliskan alasan penolakan pembayaran.']);
-                Notification::record($payment, 'payment_rejected', 'Pembayaran ditolak. '.$payment->rejection_reason);
+                Notification::payment($payment, 'payment_rejected', 'Pembayaran ditolak. Alasan: '.$payment->rejection_reason);
+            } elseif ($decision === 'refund') {
+                if (! $payment->digital_product_id || $payment->invitation()->exists()) {
+                    throw ValidationException::withMessages(['decision' => 'Pilih pesanan produk digital yang belum menerima akses Drive.']);
+                }
+                $payment->status = 'refund_pending';
             } else {
                 $duplicate = $package && $package->paidOrder()->lockForUpdate()->first();
                 if ($duplicate !== ($decision === 'duplicate')) {
@@ -41,6 +50,26 @@ class OrderService
             }
             $payment->save();
         }, 3);
+
+        if ($decision === 'approve') {
+            try {
+                $this->receipts->forOrder($order);
+            } catch (\Throwable $error) {
+                report($error);
+            }
+        }
+    }
+
+    public function receipt(Order $order): StreamedResponse
+    {
+        abort_unless($order->status === 'paid' && $order->reviewed_at, 404);
+        $file = $this->receipts->forOrder($order);
+
+        return Storage::disk('local')->response($file->path, $file->original_name, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function approve(Order $payment, ?CoursePackage $package): void
@@ -54,15 +83,16 @@ class OrderService
             throw ValidationException::withMessages(['decision' => 'Total pesanan tidak sesuai dengan tarif dan jumlah peserta. Periksa rincian sebelum menyetujui.']);
         }
         $payment->status = 'paid';
-        $text = "Pembayaran {$payment->item_name} sebesar Rp".number_format($payment->total_price, 0, ',', '.').' telah disetujui.';
+        $text = 'Pembayaran Anda telah disetujui.';
         if ($package) {
-            $text .= ' Kode akses jadwal: '.$payment->issueCode();
-            Notification::record($payment, 'payment_approved', $text, 'whatsapp');
+            $text .= ' Buka Cek Pesanan di situs NAVA Study dengan nomor pesanan dan WhatsApp yang dipakai saat memesan.';
             foreach ($package->sessions as $session) {
                 Notification::remind($payment, $session);
             }
+        } else {
+            $text .= ' Admin akan mengirim undangan Google Drive ke alamat email pemesan.';
         }
-        Notification::record($payment, 'payment_approved', $text);
+        Notification::payment($payment, 'payment_approved', $text);
     }
 
     private function requireStatus(Order $order, string $status): void
@@ -81,8 +111,8 @@ class OrderService
             DB::transaction(function () use ($order, $file, $time, $amount, $reason): void {
                 $payment = Order::lockForUpdate()->findOrFail($order->id);
                 $this->requireStatus($payment, 'refund_pending');
-                if (! $payment->course_package_id) {
-                    throw ValidationException::withMessages(['order' => 'Refund transfer kedua hanya tersedia untuk pesanan kursus.']);
+                if ($payment->digital_product_id && $payment->invitation()->exists()) {
+                    throw ValidationException::withMessages(['order' => 'Akses Drive sudah diberikan. Refund tidak dapat dicatat.']);
                 }
                 if ($amount !== $payment->total_price) {
                     throw ValidationException::withMessages(['amount' => 'Nominal refund harus sama dengan total pesanan.']);
@@ -98,7 +128,7 @@ class OrderService
                     'refund_proof_file_id' => $file->id,
                 ]);
                 $payment->update(['status' => 'refunded']);
-                Notification::record($payment, 'refund_completed', 'Pengembalian dana penuh sudah dicatat.');
+                Notification::payment($payment, 'refund_completed', 'Dana telah dikembalikan sepenuhnya. Bukti transfer balik terlampir.');
             });
         } catch (\Throwable $e) {
             $file->discard();

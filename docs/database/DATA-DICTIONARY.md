@@ -9,7 +9,7 @@ Kolom tanpa default eksplisit mengikuti nullability dan input aplikasi. Nominal 
 - `order_status` — pending, paid, rejected, refund_pending, refunded
 - `change_status` — pending, approved, rejected, cancelled
 - `notification_channel` — whatsapp, email
-- `notification_type` — payment_approved, payment_rejected, schedule_reminder, schedule_changed, schedule_rejected, refund_completed, drive_invited
+- `notification_type` — payment_submitted, payment_approved, payment_rejected, schedule_reminder, schedule_changed, schedule_rejected, refund_completed, drive_invited
 - `notification_status` — pending, processing, sent, failed, cancelled
 
 ## files
@@ -143,7 +143,8 @@ Satu transfer penuh per pesanan. Hanya status paid yang mengunci paket. Transfer
 | `digital_product_id` | bigint | Ya | ref: > digital_products.id | Produk yang dibeli, kosong untuk paket belajar. |
 | `customer_name` | varchar(255) | Tidak | — | Nama pembeli atau perwakilan kelompok. |
 | `customer_email` | varchar(255) | Tidak | — | Alamat penerima kuitansi dan undangan Google Drive untuk produk digital. |
-| `customer_whatsapp` | varchar(20) | Ya | — | Nomor penerima konfirmasi dan pengingat, wajib untuk paket belajar. |
+| `customer_whatsapp` | varchar(20) | Ya | — | Wajib untuk checkout baru kelas dan produk digital. Data lama dapat kosong. |
+| `delivery_enabled` | boolean | Tidak | false | Izin pengiriman checkout baru. Pesanan lama dan seeder tetap diblokir. |
 | `item_name` | varchar(255) | Tidak | — | Nama paket atau produk saat dipesan. |
 | `student_count` | int | Ya | — | Jumlah seluruh peserta dalam kelompok. |
 | `base_price` | bigint | Tidak | check: `base_price >= 0` | Harga dasar paket atau harga produk saat dipesan. |
@@ -151,12 +152,13 @@ Satu transfer penuh per pesanan. Hanya status paid yang mengunci paket. Transfer
 | `extra_student_price` | bigint | Ya | — | Tarif per peserta tambahan saat dipesan. |
 | `total_price` | bigint | Tidak | check: `total_price >= 0` | Jumlah yang harus ditransfer setelah memperhitungkan peserta tambahan. |
 | `payment_proof_file_id` | bigint | Tidak | ref: > files.id | Berkas bukti transfer yang diunggah pemesan untuk verifikasi manual. |
+| `payment_receipt_file_id` | bigint | Ya | ref: > files.id | PDF privat untuk email persetujuan dan pengiriman ulang. |
 | `payment_submitted_at` | datetime | Tidak | — | Waktu pemesan menyerahkan bukti transfer. |
 | `status` | order_status | Tidak | default: 'pending' | Tahap verifikasi pembayaran atau pengembalian dana. |
 | `reviewed_at` | datetime | Ya | — | Waktu admin memutuskan hasil verifikasi pembayaran. |
 | `rejection_reason` | text | Ya | — | Alasan admin menolak bukti pembayaran. |
-| `access_code_hash` | varchar(64) | Ya | unique | Hash untuk memeriksa kode akses jadwal tanpa login. |
-| `access_code_encrypted` | text | Ya | — | Salinan terenkripsi kode akses untuk pengiriman ulang. |
+| `access_code_hash` | varchar(64) | Ya | unique | Hash kode akses lama yang dipertahankan di skema. |
+| `access_code_encrypted` | text | Ya | — | Salinan terenkripsi kode akses lama yang dipertahankan di skema. |
 | `created_at` | timestamp | Ya | — | Waktu pencatatan data. |
 | `updated_at` | timestamp | Ya | — | Waktu terakhir data diperbarui. |
 
@@ -213,7 +215,7 @@ Pesanan digital lunas tanpa catatan undangan masih menunggu pemberian akses Goog
 
 ## notifications
 
-Kuitansi dan kode akses kursus dikirim melalui WhatsApp dan email. Pengingat WhatsApp dikirim 8 jam sebelum sesi atau segera jika tersisa kurang dari 8 jam dan sesi belum mulai. Batalkan pengingat lama saat jadwal berubah. Admin dapat mengirim ulang pesan gagal.
+Kuitansi PDF dikirim melalui email. Petunjuk Cek Pesanan kelas dikirim melalui WhatsApp dan email. Pengingat WhatsApp dikirim 8 jam sebelum sesi atau segera jika tersisa kurang dari 8 jam dan sesi belum mulai. Batalkan pengingat lama saat jadwal berubah. Admin dapat mengirim ulang pesan gagal.
 
 | Kolom | Tipe | NULL | Ketentuan | Fungsi |
 |---|---|---|---|---|

@@ -84,7 +84,6 @@ export default function About() {
             <section className="about-hero dark-panel">
                 <div className="wrap section-heading">
                     <div>
-                        <small>[Tentang NAVA Study]</small>
                         <h1>Ruang untuk bertanya dan memahami</h1>
                     </div>
                     <p>
@@ -127,10 +126,7 @@ export default function About() {
                 </div>
             </section>
             <section className="wrap block-space timeline">
-                <Heading
-                    label="[Perjalanan NAVA]"
-                    title="Perjalanan NAVA sejak 2023"
-                />
+                <Heading title="Perjalanan NAVA sejak 2023" />
                 <div>
                     {history.map(([year, title, body]) => (
                         <article key={year} className="reveal">
@@ -143,10 +139,7 @@ export default function About() {
             </section>
             <section className="grain">
                 <div className="wrap block-space principles">
-                    <Heading
-                        label="[Nilai NAVA]"
-                        title="Cara kami mendampingi mahasiswa"
-                    />
+                    <Heading title="Cara kami mendampingi mahasiswa" />
                     <div>
                         {[
                             'Terarah. Tutor menyusun materi secara runtut agar kamu bisa mengikuti penjelasan langkah demi langkah.',

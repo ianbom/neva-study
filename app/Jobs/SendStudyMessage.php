@@ -3,11 +3,14 @@
 namespace App\Jobs;
 
 use App\Models\Notification;
+use App\Services\PaymentReceipt;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class SendStudyMessage implements ShouldBeUnique, ShouldQueue
 {
@@ -32,10 +35,15 @@ class SendStudyMessage implements ShouldBeUnique, ShouldQueue
             return;
         }
         $n = Notification::with(['order', 'courseSession'])->find($this->id);
-        if (! $n || ! $n->order || $n->order->is_demo || $n->status !== 'pending' || $n->scheduled_at->isFuture()) {
+        if (! $n || ! $n->order || ! $n->order->delivery_enabled || ($n->order->is_demo && ! app()->isLocal()) || $n->status !== 'pending' || $n->scheduled_at->isFuture()) {
             return;
         }
         $pending = Notification::whereKey($this->id)->where('status', 'pending')->where('scheduled_at', '<=', now());
+        if ($n->type === 'payment_submitted' && $n->order->status !== 'pending') {
+            $pending->update(['status' => 'cancelled']);
+
+            return;
+        }
         if ($n->type === 'schedule_reminder' && (! $n->courseSession || $n->courseSession->starts_at->isPast() || $n->order->status !== 'paid')) {
             $pending->update(['status' => 'cancelled']);
 
@@ -62,7 +70,27 @@ class SendStudyMessage implements ShouldBeUnique, ShouldQueue
                     $id = reset($id);
                 }
             } else {
-                $sent = Mail::raw($n->message_encrypted, fn ($mail) => $mail->to($n->recipient)->subject('NAVA Study · '.Notification::LABELS[$n->type]));
+                try {
+                    $file = match ($n->type) {
+                        'payment_approved' => app(PaymentReceipt::class)->forOrder($n->order),
+                        'refund_completed' => $n->order->refund()->firstOrFail()->refundProofFile()->firstOrFail(),
+                        default => null,
+                    };
+                    if ($file && ($file->disk !== 'local' || ! Storage::disk('local')->exists($file->path))) {
+                        throw new \RuntimeException('Lampiran tidak ditemukan.');
+                    }
+                } catch (\Throwable) {
+                    $this->failDelivery('Lampiran gagal disiapkan. Periksa berkas bukti sebelum mengirim ulang.');
+
+                    return;
+                }
+                $sent = Mail::raw($n->message_encrypted, function (Message $mail) use ($n, $file): void {
+                    $mail->to($n->recipient)->subject('NAVA Study · '.Notification::LABELS[$n->type]);
+                    if ($file) {
+                        $name = $n->type === 'refund_completed' ? "Bukti-Refund-{$n->order->order_number}.{$file->extension}" : $file->original_name;
+                        $mail->attach(Storage::disk('local')->path($file->path), ['as' => $name, 'mime' => $file->mime_type]);
+                    }
+                });
                 if (! $sent) {
                     $this->failDelivery('Email tidak terkirim.');
 

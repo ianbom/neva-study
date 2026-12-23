@@ -1,8 +1,9 @@
-import { review, refund as refundOrder } from '@/routes/admin';
+import { receipt, review, refund as refundOrder } from '@/routes/admin';
 import {
     Banknote,
     CalendarDays,
     Check,
+    FileText,
     Landmark,
     Users,
     ZoomIn,
@@ -54,11 +55,32 @@ function OrderBadge({ status }: { status: Status }) {
     );
 }
 
+function PaymentReceiptLink({ order }: { order: Order }) {
+    if (order.status !== 'paid' || !order.reviewed) return null;
+
+    return (
+        <Button asChild size="sm" variant="outline">
+            <a
+                href={receipt.url(order.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Lihat PDF bukti pembayaran ${order.id} di tab baru`}
+            >
+                <FileText aria-hidden="true" />
+                Lihat PDF
+            </a>
+        </Button>
+    );
+}
+
 export function Orders() {
-    const { data, page, title, query } = useAdmin();
+    const { data, page, title, id } = useAdmin();
     const [tab, setTab] = useParam('filter', 'Semua');
-    const verify = page === 'verifikasi-pembayaran',
-        refund = page === 'refund';
+    const verify = page.startsWith('verifikasi-');
+    const refund = page.startsWith('refund-');
+    const classes = page.endsWith('-kelas');
+    const digital = page.endsWith('-produk-digital');
+    const showEmail = digital && (verify || refund);
     const rows = data.orders;
     const count = (s: Status) => data.stats[s] ?? 0;
     const sum = (s: Status) => money(data.stats['sum_' + s] ?? 0);
@@ -68,8 +90,8 @@ export function Orders() {
     function open(order: Order) {
         go(page, { id: order.id });
     }
-    if (query.has('id')) {
-        const order = data.orders.find((o) => o.id === query.get('id'));
+    if (id) {
+        const order = data.orders.find((o) => o.id === id);
         if (!order)
             return (
                 <Header
@@ -89,7 +111,11 @@ export function Orders() {
                         ? 'Cocokkan bukti transfer dengan mutasi rekening sebelum memutuskan.'
                         : refund
                           ? 'Pantau pengembalian dana dan bukti transfer balik.'
-                          : 'Pantau pesanan kursus dan produk digital.'
+                          : classes
+                            ? 'Pantau pembayaran dan jumlah peserta setiap kelas.'
+                            : digital
+                              ? 'Pantau pembayaran dan undangan Google Drive untuk pembeli.'
+                              : 'Pantau pesanan kursus dan produk digital.'
                 }
             />
             <Stats
@@ -97,11 +123,8 @@ export function Orders() {
                     verify
                         ? [
                               ['Menunggu verifikasi', data.stats.all],
-                              ['Kursus', data.stats.courses],
-                              [
-                                  'Produk digital',
-                                  data.stats.all - data.stats.courses,
-                              ],
+                              ['Pemesan', data.stats.buyers],
+                              ['Rekening Tujuan', data.stats.banks],
                               ['Total tagihan', sum('pending')],
                           ]
                         : refund
@@ -146,7 +169,11 @@ export function Orders() {
                         cell: (o) => <Identity name={o.customer} round />,
                     },
                     {
-                        label: 'Item',
+                        label: classes
+                            ? 'Paket Kelas'
+                            : digital
+                              ? 'Produk Digital'
+                              : 'Item',
                         cell: (o) => (
                             <span className="text-muted-foreground">
                                 {o.name}
@@ -154,8 +181,23 @@ export function Orders() {
                         ),
                     },
                     {
-                        label: 'Jenis',
-                        cell: (o) => (o.course ? 'Kursus' : 'Digital'),
+                        label: classes
+                            ? 'Peserta'
+                            : digital
+                              ? showEmail
+                                  ? 'Email Penerima'
+                                  : 'Akses Drive'
+                              : 'Jenis',
+                        cell: (o) => {
+                            if (classes) return o.students;
+                            if (showEmail) return <bdi>{o.email}</bdi>;
+                            if (!digital)
+                                return o.course ? 'Kursus' : 'Digital';
+                            if (o.status !== 'paid') return '—';
+                            return o.invited
+                                ? 'Sudah Diundang'
+                                : 'Menunggu Undangan';
+                        },
                     },
                     { label: 'Tanggal', cell: (o) => dateLabel(o.time) },
                     {
@@ -164,9 +206,23 @@ export function Orders() {
                             data.banks.find((b) => b.id === o.bank)?.name,
                     },
                     {
-                        label: 'Status',
+                        label: verify ? 'Status Pembayaran' : 'Status',
                         cell: (o) => <OrderBadge status={o.status} />,
                     },
+                    ...(page === 'pesanan-kelas' ||
+                    page === 'pesanan-produk-digital'
+                        ? [
+                              {
+                                  label: 'Bukti Pembayaran',
+                                  cell: (o: Order) =>
+                                      o.status === 'paid' && o.reviewed ? (
+                                          <PaymentReceiptLink order={o} />
+                                      ) : (
+                                          '—'
+                                      ),
+                              },
+                          ]
+                        : []),
                     {
                         label: 'Nominal',
                         right: true,
@@ -200,7 +256,7 @@ export function Orders() {
 function OrderDetail({ order: o }: { order: Order }) {
     const { data, save, page } = useAdmin();
     const [dialog, show] = useState<
-        'proof' | 'approve' | 'reject' | 'refund' | 'receipt'
+        'proof' | 'approve' | 'reject' | 'queueRefund' | 'refund' | 'receipt'
     >();
     const bank = data.banks.find((b) => b.id === o.bank)!;
     const course = o.course
@@ -216,7 +272,9 @@ function OrderDetail({ order: o }: { order: Order }) {
                 ? 'Pembayaran ditolak'
                 : o.status === 'paid'
                   ? 'Pembayaran disetujui'
-                  : 'Transfer kedua dikonfirmasi',
+                  : o.course
+                    ? 'Transfer kedua dikonfirmasi'
+                    : 'Masuk antrean refund',
             o.reviewed,
         ],
         ['Undangan Drive dikirim', o.invited],
@@ -226,11 +284,13 @@ function OrderDetail({ order: o }: { order: Order }) {
     function decide(form: FormData) {
         form.set(
             'decision',
-            dialog === 'reject'
-                ? 'reject'
-                : duplicate
-                  ? 'duplicate'
-                  : 'approve',
+            dialog === 'queueRefund'
+                ? 'refund'
+                : dialog === 'reject'
+                  ? 'reject'
+                  : duplicate
+                    ? 'duplicate'
+                    : 'approve',
         );
         save(review(o.id), form, 'Keputusan pembayaran disimpan', () =>
             show(undefined),
@@ -259,6 +319,7 @@ function OrderDetail({ order: o }: { order: Order }) {
                 back={back}
                 badge={<OrderBadge status={o.status} />}
             >
+                <PaymentReceiptLink order={o} />
                 {o.status === 'pending' && (
                     <>
                         <Button
@@ -267,6 +328,14 @@ function OrderDetail({ order: o }: { order: Order }) {
                         >
                             Tolak
                         </Button>
+                        {!o.course && (
+                            <Button
+                                variant="outline"
+                                onClick={() => show('queueRefund')}
+                            >
+                                Ajukan Refund
+                            </Button>
+                        )}
                         <Button onClick={() => show('approve')}>
                             {duplicate
                                 ? 'Periksa transfer kedua'
@@ -440,7 +509,9 @@ function OrderDetail({ order: o }: { order: Order }) {
                 <aside className="min-w-0 space-y-6">
                     <Card title="Pemesan">
                         <Identity name={o.customer} round />
-                        <p className="break-all">{o.email}</p>
+                        <p className="break-all">
+                            <bdi>{o.email}</bdi>
+                        </p>
                         {o.phone && <p>{o.phone}</p>}
                     </Card>
                     <Card title="Rekening tujuan">
@@ -493,14 +564,18 @@ function OrderDetail({ order: o }: { order: Order }) {
                     )}
                 </Modal>
             )}
-            {(dialog === 'approve' || dialog === 'reject') && (
+            {(dialog === 'approve' ||
+                dialog === 'reject' ||
+                dialog === 'queueRefund') && (
                 <Modal
                     title={
-                        dialog === 'reject'
-                            ? 'Tolak pembayaran'
-                            : duplicate
-                              ? 'Konfirmasi transfer kedua'
-                              : 'Setujui pembayaran'
+                        dialog === 'queueRefund'
+                            ? 'Refund Produk Digital'
+                            : dialog === 'reject'
+                              ? 'Tolak pembayaran'
+                              : duplicate
+                                ? 'Konfirmasi transfer kedua'
+                                : 'Setujui pembayaran'
                     }
                     description={o.id + ' · ' + amount + ' · ' + bank.name}
                     close={() => show(undefined)}
@@ -508,7 +583,7 @@ function OrderDetail({ order: o }: { order: Order }) {
                     label={
                         dialog === 'reject'
                             ? 'Tolak pembayaran'
-                            : duplicate
+                            : duplicate || dialog === 'queueRefund'
                               ? 'Masukkan ke refund'
                               : 'Setujui'
                     }
@@ -523,9 +598,11 @@ function OrderDetail({ order: o }: { order: Order }) {
                                 name="confirmed"
                                 type="checkbox"
                             />
-                            {duplicate
-                                ? 'Mutasi menunjukkan transfer berbeda dari pembayaran pertama.'
-                                : 'Nominal dan rekening sesuai mutasi pembayaran.'}
+                            {dialog === 'queueRefund'
+                                ? 'Transfer sudah diterima dan harus dikembalikan penuh. Akses Drive belum diberikan.'
+                                : duplicate
+                                  ? 'Mutasi menunjukkan transfer berbeda dari pembayaran pertama.'
+                                  : 'Nominal dan rekening sesuai mutasi pembayaran.'}
                         </label>
                     )}
                 </Modal>
@@ -555,7 +632,7 @@ function OrderDetail({ order: o }: { order: Order }) {
                     <Note
                         name="reason"
                         label="Alasan refund"
-                        value="Paket sudah terjual"
+                        value={o.course ? 'Paket sudah terjual' : ''}
                     />
                     <Upload label="Bukti transfer balik" required />
                 </Modal>

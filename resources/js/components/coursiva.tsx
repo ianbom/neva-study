@@ -120,19 +120,10 @@ export function Contact({ advisor = false }: { advisor?: boolean }) {
     );
 }
 
-export function Heading({
-    label,
-    title,
-    intro,
-}: {
-    label: string;
-    title: string;
-    intro?: string;
-}) {
+export function Heading({ title, intro }: { title: string; intro?: string }) {
     return (
         <div className="section-heading">
             <div>
-                <small>{label}</small>
                 <h2>{title}</h2>
             </div>
             {intro && <p>{intro}</p>}
@@ -145,7 +136,6 @@ export function Mentors() {
         <section className="dark-panel" id="mentors">
             <div className="wrap block-space">
                 <Heading
-                    label="[Tim tutor]"
                     title="Cara NAVA memilih tutor"
                     intro="Lima tutor aktif NAVA berasal dari S1 Manajemen Universitas Airlangga. Setiap tutor mengajar sesuai bidang yang dikuasainya."
                 />
@@ -171,7 +161,7 @@ export function Mentors() {
                             'Penugasan tutor',
                             'NAVA mencocokkan mata kuliah yang kamu pilih dengan keahlian tutor.',
                         ],
-                    ].map(([image, title, body], i) => (
+                    ].map(([image, title, body]) => (
                         <article key={title} className="reveal">
                             <div className="overflow-hidden">
                                 <img
@@ -180,7 +170,6 @@ export function Mentors() {
                                     alt=""
                                 />
                             </div>
-                            <small>[0{i + 1}]</small>
                             <h3>{title}</h3>
                             <p>{body}</p>
                         </article>

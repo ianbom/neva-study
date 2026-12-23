@@ -35,8 +35,12 @@ export default function AdminPages({ page }: { page: Page }) {
         case 'perubahan-jadwal':
             return <Changes />;
         case 'pesanan':
-        case 'verifikasi-pembayaran':
-        case 'refund':
+        case 'pesanan-kelas':
+        case 'pesanan-produk-digital':
+        case 'verifikasi-kelas':
+        case 'verifikasi-produk-digital':
+        case 'refund-kelas':
+        case 'refund-produk-digital':
             return <Orders />;
         case 'pelajar':
             return <Students />;
@@ -133,9 +137,10 @@ function Students() {
                     title={selected.name}
                     close={() => select('')}
                     description={
-                        selected.email +
-                        ' · ' +
-                        (selected.phone ?? 'Tanpa WhatsApp')
+                        <>
+                            <bdi>{selected.email}</bdi> ·{' '}
+                            {selected.phone ?? 'Tanpa WhatsApp'}
+                        </>
                     }
                 >
                     <p className="text-sm font-medium">
@@ -145,7 +150,14 @@ function Students() {
                         <button
                             key={o.id}
                             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-left text-sm hover:bg-muted"
-                            onClick={() => go('pesanan', { id: o.id })}
+                            onClick={() =>
+                                go(
+                                    o.course
+                                        ? 'pesanan-kelas'
+                                        : 'pesanan-produk-digital',
+                                    { id: o.id },
+                                )
+                            }
                         >
                             <span>
                                 #{o.id} · {o.name}
@@ -193,7 +205,11 @@ function Drive() {
                     {
                         label: 'Pesanan',
                         cell: (o) => (
-                            <button onClick={() => go('pesanan', { id: o.id })}>
+                            <button
+                                onClick={() =>
+                                    go('pesanan-produk-digital', { id: o.id })
+                                }
+                            >
                                 #{o.id}
                             </button>
                         ),
@@ -247,7 +263,9 @@ function Drive() {
                     }
                     label="Tandai sudah diundang"
                 >
-                    <p className="text-sm break-all">{order.email}</p>
+                    <p className="text-sm break-all">
+                        <bdi>{order.email}</bdi>
+                    </p>
                     <div className="flex flex-wrap gap-2">
                         <Button
                             type="button"
@@ -350,7 +368,10 @@ function Notifications() {
                 }
                 placeholder="Cari penerima atau pesanan…"
                 columns={[
-                    { label: 'Penerima', cell: (r) => r.recipient },
+                    {
+                        label: 'Penerima',
+                        cell: (r) => <bdi>{r.recipient}</bdi>,
+                    },
                     {
                         label: 'Kanal',
                         cell: (r) => (
@@ -401,7 +422,11 @@ function Notifications() {
             {n && (
                 <Modal
                     title={n.type}
-                    description={n.channel + ' · ' + n.recipient}
+                    description={
+                        <>
+                            {n.channel} · <bdi>{n.recipient}</bdi>
+                        </>
+                    }
                     close={close}
                     label="Kirim ulang"
                     submit={
@@ -421,9 +446,10 @@ function Notifications() {
                         {n.message}
                     </p>
                     <div className="space-y-2 text-sm">
-                        <p>
-                            #{n.order} · {delivery[n.status]} · {n.attempts}{' '}
-                            percobaan
+                        <p className="flex flex-wrap gap-x-3 gap-y-1">
+                            <span>#{n.order}</span>
+                            <span>{delivery[n.status]}</span>
+                            <span>{n.attempts} percobaan</span>
                         </p>
                         <p>Jadwal · {timeLabel(n.time)} WIB</p>
                         {n.sent && <p>Terkirim · {timeLabel(n.sent)} WIB</p>}

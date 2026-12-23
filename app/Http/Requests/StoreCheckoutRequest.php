@@ -25,7 +25,7 @@ class StoreCheckoutRequest extends StudyRequest
             'token' => ['bail', 'required', 'string', 'regex:/^[a-f0-9]{32}$/D'],
             'name' => 'bail|required|string|max:255',
             'email' => 'bail|required|string|email|max:255',
-            'whatsapp' => ['bail', $digital ? 'nullable' : 'required', 'string', 'regex:/^(?:0|\+?62)8[0-9]{8,11}$/D'],
+            'whatsapp' => ['bail', 'required', 'string', 'regex:/^(?:0|\+?62)8[0-9]{8,11}$/D'],
             'students' => $digital ? 'missing' : 'bail|required|integer|between:1,9999',
             'course_package_id' => 'missing',
             'digital_product_id' => 'missing',
@@ -39,6 +39,7 @@ class StoreCheckoutRequest extends StudyRequest
             'total_price' => 'missing',
             'status' => 'missing',
             'is_demo' => 'missing',
+            'delivery_enabled' => 'missing',
             'role' => 'missing',
         ];
     }
@@ -63,6 +64,7 @@ class StoreCheckoutRequest extends StudyRequest
         return [
             ...parent::messages(),
             'token.regex' => 'Formulir tidak valid. Jika sudah transfer, simpan bukti dan hubungi admin.',
+            'whatsapp.required' => 'Masukkan nomor WhatsApp untuk menerima pemberitahuan pesanan.',
             'whatsapp.regex' => 'Masukkan nomor WhatsApp Indonesia, misalnya 081234567890.',
             'students.between' => 'Jumlah pelajar harus antara 1 dan 9.999 orang.',
             'bank_account_id.required' => 'Pilih rekening tujuan transfer.',

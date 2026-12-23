@@ -28,11 +28,6 @@
         transform: rotate(-21deg);
         z-index: -2;
     }
-    & .package-hero span {
-        font:
-            750 calc(2.5 * var(--unit))/1.2 Geist,
-            sans-serif;
-    }
     & .package-hero h1 {
         font-size: calc(10.1 * var(--unit));
         line-height: 0.99;
@@ -258,9 +253,6 @@
             padding-top: 24px;
             display: flex;
             flex-direction: column;
-        }
-        & .package-hero span {
-            font-size: 18px;
         }
         & .package-hero h1 {
             font-size: 15.9vw;

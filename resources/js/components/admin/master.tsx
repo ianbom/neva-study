@@ -1,4 +1,4 @@
-import { catalog } from '@/routes/admin';
+import { store, update } from '@/routes/admin/catalog';
 import {
     BookOpen,
     UserRound,
@@ -57,7 +57,7 @@ export function Master() {
         }
         form.set('active', active ? '1' : '0');
         save(
-            catalog({ kind: page, id: current?.id }),
+            current ? update({ kind: page, id: current.id }) : store(page),
             form,
             name + ' disimpan',
             close,
@@ -135,11 +135,13 @@ export function Master() {
                               ? 'Email'
                               : 'Nomor rekening',
                         cell: (r) =>
-                            'email' in r
-                                ? r.email
-                                : 'number' in r
-                                  ? r.number
-                                  : r.count,
+                            'email' in r ? (
+                                <bdi>{r.email}</bdi>
+                            ) : 'number' in r ? (
+                                r.number
+                            ) : (
+                                r.count
+                            ),
                     },
                     {
                         label: subject

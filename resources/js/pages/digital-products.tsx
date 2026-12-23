@@ -212,9 +212,7 @@ export default function DigitalProducts({ products }: { products: Product[] }) {
                 </div>
                 <div id="product-list">
                     <h2>Produk Digital</h2>
-                    <span role="status">
-                        [{results.length} produk tersedia]
-                    </span>
+                    <span role="status">{results.length} produk tersedia</span>
                 </div>
                 <div className="product-grid">
                     {results.slice(start, start + pageSize).map((product) => (

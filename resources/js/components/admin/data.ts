@@ -146,8 +146,9 @@ export const dateLabel = (date: string) =>
     });
 export const timeLabel = (time: string) =>
     dateLabel(time) + ' · ' + time.slice(11, 16);
-export const slot = (s: Session) =>
-    dateLabel(s.date) + ' · ' + s.start + '–' + s.end;
+export const timeRange = ({ start, end }: Pick<Session, 'start' | 'end'>) =>
+    start + '–' + end + (end < start ? ' (+1 hari)' : '');
+export const slot = (s: Session) => dateLabel(s.date) + ' · ' + timeRange(s);
 export const total = (
     o: Pick<Order, 'price' | 'students' | 'included' | 'extra'>,
 ) => o.price + Math.max(0, o.students - o.included) * o.extra;

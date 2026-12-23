@@ -2,6 +2,8 @@
 
 **Disepakati untuk rancangan, 22 Desember 2026.** Berlaku untuk NS-05–07 dan NS-10–11.
 
+**Pembaruan NS-07, 23 Desember 2026.** [Cek Pesanan](../../security/AUTHENTICATION.md) menggantikan kode acak terpisah dengan pasangan nomor pesanan dan WhatsApp. Jadwal hanya tersedia untuk pesanan kelas lunas. Keputusan lain tetap berlaku.
+
 Pembayaran diperiksa lewat mutasi. Dua kelompok bisa mentransfer sebelum admin memutuskan. Hosting menyediakan cron per menit dan keberadaan worker permanen belum dipastikan.
 
 | Keputusan | Alternatif yang dipertimbangkan | Konsekuensi |

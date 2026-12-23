@@ -16,7 +16,9 @@ Batasi tema pada `.student` dan dialog `.student-contact`. Tampilan publik tetap
 | `--student-surface`  | `#FFFFFF` | Bidang baca, foto, kontrol dan isi di atas ungu                          |
 | `--student-muted`    | `#62566B` | Keterangan sekunder di atas putih                                        |
 
-Gunakan Big Shoulders 900 untuk wordmark dan judul utama berhuruf kapital, 800 untuk nama, angka dan subjudul. Gunakan Geist untuk paragraf dan tombol, Inter 500 untuk metadata dalam kurung siku, Geist Mono 500 untuk pita mata pelajaran. Font tersimpan di `resources/fonts`. Foto ada di `public/coursiva`. Pertahankan potongan foto dengan `object-fit: cover`, kecuali potret transparan beranda yang harus terlihat utuh sampai batas pita.
+Ikuti [kapitalisasi teks](../DESIGN-SYSTEM.md#kapitalisasi-teks) di semua halaman pelajar. Gunakan Big Shoulders 900 untuk wordmark dan judul utama, 800 untuk nama, angka dan subjudul. Gunakan Geist untuk paragraf dan tombol, serta Geist Mono 500 untuk pita mata pelajaran. Font tersimpan di `resources/fonts`. Foto ada di `public/coursiva`. Pertahankan potongan foto dengan `object-fit: cover`, kecuali potret transparan beranda yang harus terlihat utuh sampai batas pita.
+
+Gunakan judul bagian langsung. Hapus label dan nomor dekoratif dalam kurung siku.
 
 | Ukuran dalam piksel       | Ponsel < 810 | Tablet 810–1199 | Desktop ≥ 1200 |
 | ------------------------- | -----------: | --------------: | -------------: |
@@ -97,16 +99,16 @@ Tampilkan sampul, judul, jenis PDF atau video, isi materi, dan harga. Minta emai
 
 1. Pilih satu rekening. Tampilkan bank, nama pemilik, nomor rekening, dan nominal. Sediakan tombol **Salin nomor rekening** dengan umpan balik “Nomor rekening disalin”.
 2. Jelaskan cara transfer dan unggah tangkapan layar. Tampilkan nama berkas, pratinjau, **Ganti bukti**, serta **Kirim bukti pembayaran**. Saat mengirim, cegah pengiriman ganda.
-3. Setelah bukti diterima, tampilkan **Menunggu verifikasi admin**, nomor pesanan yang dapat disalin, dan langkah berikutnya. Nomor pesanan hanya untuk referensi.
-4. Setelah kursus lunas, arahkan pelajar untuk memeriksa bukti pembayaran dan kode akses jadwal melalui email serta WhatsApp. Jika bukti ditolak, tampilkan alasan dan cara menghubungi admin.
+3. Setelah bukti diterima, tampilkan **Menunggu verifikasi admin**, nomor pesanan yang dapat disalin, dan langkah berikutnya. Untuk kelas, tautkan **Cek Pesanan**.
+4. Setelah kursus lunas, kirim bukti pembayaran PDF lewat email dan petunjuk **Cek Pesanan** lewat email serta WhatsApp. Jika bukti ditolak, tampilkan alasan dan cara menghubungi admin.
 
 Jika rekening tidak tersedia atau paket sudah terjual, hentikan pembukaan checkout baru. Formulir yang dibuka sebelumnya tetap menerima bukti untuk pemeriksaan admin selama identitas rekening sama. Jika identitas berubah, tampilkan “Sudah transfer? Simpan buktinya dan hubungi admin. Jangan transfer lagi.”
 
-### Cek dan ubah jadwal
+### Cek Pesanan `/cek-pesanan`
 
-Gunakan satu kolom **Kode akses** yang mendukung tempel dan tombol **Cek jadwal**. Untuk kode salah, tampilkan “Kode belum bisa digunakan. Periksa kembali kode dari email atau WhatsApp.” Hindari menampilkan data pemesan sebelum kode diterima.
+Tampilkan **Cek Pesanan** di navigasi desktop dan ponsel. Gunakan kolom **Kode Order** dan **Nomor WhatsApp**. Saat pasangan salah, minta pelajar memeriksa keduanya. Tampilkan nama paket dan status pembayaran, termasuk alasan penolakan. Setelah lunas, tampilkan jumlah peserta dan sesi. Tombol **Cek Pesanan Lain** mengakhiri akses.
 
-Tampilkan sesi berikutnya paling atas. Dari **Ajukan perubahan**, pelajar memilih sesi dan memasukkan tanggal, jam, serta alasan. Tampilkan jadwal berlaku dan usulan secara berdampingan di desktop atau berurutan di ponsel. Selama menunggu persetujuan, jadwal lama tetap berlaku. Setelah keputusan, tunjukkan jadwal terbaru atau alasan penolakan. Tandai perubahan langsung oleh admin beserta waktu sebelumnya.
+Tampilkan sesi mendatang paling atas. Dialog **Ajukan Perubahan Jadwal** menampilkan jadwal berlaku, tanggal baru, jam mulai WIB, jam selesai otomatis, dan alasan wajib. Selama menunggu persetujuan, jadwal lama tetap berlaku. Setelah keputusan, tampilkan jadwal terbaru atau alasan penolakan. Tandai perubahan langsung oleh admin beserta waktu sebelumnya.
 
 ## Bahasa dan publikasi NAVA
 

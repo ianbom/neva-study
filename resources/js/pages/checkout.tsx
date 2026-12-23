@@ -61,8 +61,7 @@ const notice =
     'Sudah transfer? Simpan buktinya dan hubungi admin. Jangan transfer lagi.';
 const panelClass =
     'grid min-w-0 content-start gap-4 rounded-xl border border-(--tint) bg-white p-5 sm:p-6';
-const headingClass =
-    'text-2xl! font-sans! leading-tight! font-bold! normal-case!';
+const headingClass = 'text-2xl! font-sans! leading-tight! font-bold!';
 const buttonClass = 'min-h-11 bg-(--ink) text-white hover:bg-(--student-muted)';
 const outlineClass =
     'min-h-11 border-(--student-muted) bg-white text-(--ink) hover:bg-(--tint) hover:text-(--ink)';
@@ -201,7 +200,7 @@ function CheckoutForm({
             )}
             <section aria-labelledby="contact-heading" className={panelClass}>
                 <h2 id="contact-heading" className={headingClass}>
-                    Data pemesan
+                    Data Pemesan
                 </h2>
                 {inputs.map(
                     ({ name, label, type, autoComplete, placeholder }) => (
@@ -210,12 +209,9 @@ function CheckoutForm({
                                 {product && name === 'email'
                                     ? 'Email penerima akses Google Drive'
                                     : label}
-                                {product &&
-                                    name === 'whatsapp' &&
-                                    ' (opsional)'}
                             </label>
                             <Input
-                                required={!product || name !== 'whatsapp'}
+                                required
                                 id={name}
                                 name={name}
                                 type={type}
@@ -315,7 +311,7 @@ function CheckoutForm({
                 className={panelClass + ' lg:col-start-2 lg:row-span-2'}
             >
                 <h2 id="summary-heading" className={headingClass}>
-                    Ringkasan pesanan
+                    Ringkasan Pesanan
                 </h2>
                 <div className="flex items-center gap-4">
                     <img
@@ -351,8 +347,11 @@ function CheckoutForm({
                             undangan Google Drive ke email berikut.
                         </p>
                         <strong className="wrap-anywhere">
-                            {form.data.email.trim() ||
-                                'Isi alamat email penerima'}
+                            {form.data.email.trim() ? (
+                                <bdi>{form.data.email.trim()}</bdi>
+                            ) : (
+                                'Isi Alamat Email Penerima'
+                            )}
                         </strong>
                         <p>
                             Pastikan alamat email sudah benar sebelum transfer.
@@ -417,7 +416,9 @@ function CheckoutForm({
                 </dl>
                 {!conflict && validStudents && bank?.demo && (
                     <p className="text-sm text-(--student-muted)">
-                        Gunakan bukti simulasi untuk pesanan ini.
+                        Gunakan bukti simulasi. Jangan transfer uang sungguhan.
+                        Notifikasi dapat dikirim ke email dan WhatsApp yang
+                        diisi.
                     </p>
                 )}
                 {!conflict && !bank && (
@@ -546,7 +547,7 @@ function CheckoutForm({
                             />
                         )}
                         {form.data.image && (
-                            <p className="wrap-anywhere">
+                            <p className="wrap-anywhere normal-case">
                                 {form.data.image.name}
                             </p>
                         )}

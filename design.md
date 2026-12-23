@@ -2,6 +2,10 @@
 
 **Usulan desain awal.** Aset merek dan warna final belum ditentukan. Acuan desain pada konfigurasi BMAD sengaja kosong. Gunakan [token proyek](resources/css/app.css) dan komponen shadcn/ui sebagai titik awal.
 
+## Kapitalisasi Teks
+
+Gunakan huruf kapital pada awal setiap kata di semua halaman, termasuk halaman pelajar, admin, autentikasi, pengaturan dan bukti pembayaran. Contohnya **Data Pemesan** dan **Ringkasan Pesanan**. Ikuti [aturan kapitalisasi dan pengecualian](docs/ui-ux/DESIGN-SYSTEM.md#kapitalisasi-teks).
+
 ## Prioritas tampilan
 
 - Pemesan di ponsel perlu melihat tanggal lengkap, jumlah peserta, total rupiah, dan rekening yang dipilih tanpa membuka beberapa halaman. Tampilkan konsekuensi transfer sebelum tombol unggah. Jelaskan bahwa paket terkunci setelah verifikasi.

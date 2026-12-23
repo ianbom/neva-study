@@ -16,10 +16,6 @@ function Hero() {
         <section className="hero grain">
             <div className="orbit" />
             <div className="wrap hero-content">
-                <div className="flex justify-between">
-                    <small>[S1 Manajemen]</small>
-                    <small>[Sejak 2023]</small>
-                </div>
                 <div className="wordmark">NAVA STUDY</div>
                 <div className="hero-bottom">
                     <h1>
@@ -105,7 +101,6 @@ function LearningPaths() {
         <section ref={section} className="dark-panel" id="paths">
             <div className="wrap block-space path-panel">
                 <Heading
-                    label="[02] Mata kuliah"
                     title="Apa yang ingin kamu pelajari?"
                     intro="Pilih mata kuliah yang ingin kamu bahas bersama tutor."
                 />
@@ -137,9 +132,6 @@ function LearningPaths() {
                             alt=""
                         />
                         <div>
-                            <small className="flex justify-between">
-                                <span>[0{active + 1} / 05]</span>S1 Manajemen
-                            </small>
                             <h3>{path.name}</h3>
                             <p>
                                 Belajar privat atau bersama kelompok. Jadwal dan
@@ -162,7 +154,7 @@ function LearningPaths() {
                     </article>
                 </div>
                 <div className="path-carousel scroll-row">
-                    {paths.map((item, i) => (
+                    {paths.map((item) => (
                         <a
                             key={item.name}
                             href={courses.url({
@@ -174,9 +166,7 @@ function LearningPaths() {
                                 src={'/coursiva/' + item.image + '.jpg'}
                                 alt=""
                             />
-                            <small className="flex justify-between">
-                                [0{i + 1}]<span>Lihat paket ↗</span>
-                            </small>
+                            <small>Lihat paket ↗</small>
                             <h3>{item.name}</h3>
                             <p>{item.description}</p>
                         </a>
@@ -193,7 +183,6 @@ function FAQ() {
         <section id="faq" className="wrap block-space">
             <div>
                 <Heading
-                    label="[07] FAQ"
                     title="Pertanyaan umum"
                     intro="Masih ada yang ingin kamu tanyakan? Kirim pesan ke admin NAVA Study lewat Instagram."
                 />
@@ -235,7 +224,6 @@ export default function Welcome() {
             <LearningPaths />
             <section id="courses" className="wrap block-space">
                 <Heading
-                    label="[03] Pilihan kelas"
                     title="Privat atau bersama teman?"
                     intro="Kelas tatap muka tersedia di Surabaya. Untuk kelas daring, kamu bisa belajar dari mana saja di Indonesia."
                 />
@@ -286,7 +274,6 @@ export default function Welcome() {
             </section>
             <section id="how" className="wrap block-space">
                 <Heading
-                    label="[04] Fasilitas belajar"
                     title="Dari memahami konsep sampai latihan ujian"
                     intro="Fasilitas belajar menyesuaikan mata kuliah dan program yang kamu ikuti."
                 />
@@ -315,14 +302,12 @@ export default function Welcome() {
             <Mentors />
             <section className="wrap block-space" id="stories">
                 <Heading
-                    label="[06] Cerita NAVA"
                     title="Berawal dari tiga kelompok belajar"
                     intro="Pada 2023, sekelompok mahasiswa mencari cara untuk memahami materi kuliah yang padat. Dari situlah NAVA Study bermula."
                 />
                 <div className="story">
                     <img loading="lazy" src="/coursiva/team.jpg" alt="" />
                     <div>
-                        <small>[Tujuan NAVA Study]</small>
                         <blockquote>
                             “Membantu mahasiswa memahami materi perkuliahan,
                             bukan sekadar melewati ujian.”
@@ -338,7 +323,6 @@ export default function Welcome() {
                 <div className="orbit" />
                 <div className="wrap">
                     <div>
-                        <small>[08] Pendaftaran</small>
                         <h2>Siap belajar bersama NAVA?</h2>
                         <div>
                             <Contact advisor />

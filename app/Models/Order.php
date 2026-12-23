@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations;
  * @property string|null $access_code_hash
  * @property string|null $access_code_encrypted
  * @property bool $is_demo
+ * @property bool $delivery_enabled
+ * @property int|null $payment_receipt_file_id
  */
 #[Fillable([
     'order_number',
@@ -53,6 +55,7 @@ use Illuminate\Database\Eloquent\Relations;
     'access_code_hash',
     'access_code_encrypted',
     'is_demo',
+    'delivery_enabled',
 ])]
 class Order extends Model
 {
@@ -75,6 +78,7 @@ class Order extends Model
             'reviewed_at' => 'immutable_datetime',
             'access_code_encrypted' => 'encrypted',
             'is_demo' => 'boolean',
+            'delivery_enabled' => 'boolean',
         ];
     }
 
@@ -109,6 +113,12 @@ class Order extends Model
     }
 
     /** @return Relations\BelongsTo<File,$this> */
+    public function paymentReceiptFile(): Relations\BelongsTo
+    {
+        return $this->belongsTo(File::class, 'payment_receipt_file_id');
+    }
+
+    /** @return Relations\BelongsTo<File,$this> */
     public function paymentProofFile(): Relations\BelongsTo
     {
         return $this->belongsTo(File::class, 'payment_proof_file_id');
@@ -121,14 +131,5 @@ class Order extends Model
         }
 
         return $base + max(0, $students - $included) * $extra;
-    }
-
-    public function issueCode(): string
-    {
-        $code = strtoupper(bin2hex(random_bytes(16)));
-        $this->access_code_hash = hash('sha256', $code);
-        $this->access_code_encrypted = $code;
-
-        return $code;
     }
 }

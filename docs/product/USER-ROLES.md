@@ -3,7 +3,7 @@
 | Tindakan | Pelajar | Mentor | Admin |
 |---|---|---|---|
 | Melihat katalog dan membeli | Publik | Publik | Publik |
-| Membuka agenda | Pesanan lunas dengan kode | Sesi sendiri yang lunas | Semua sesi |
+| Membuka agenda | Pesanan kelas lunas dengan nomor pesanan dan WhatsApp yang cocok | Sesi sendiri yang lunas | Semua sesi |
 | Mengubah jadwal | Ajukan per sesi | Tidak | Setujui, tolak atau ubah langsung |
 | Mengelola akun mentor, katalog, pertemuan dan rekening | Tidak | Tidak | Ya |
 | Menyerahkan bukti | Saat memesan | Sebagai pembeli publik | Sebagai pembeli publik |

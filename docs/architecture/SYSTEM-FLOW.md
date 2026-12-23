@@ -14,7 +14,7 @@ flowchart TD
     G --> H[Admin undang melalui Drive dan catat waktu]
     F -->|Kursus| I{Kunci paket dan periksa pemenang}
     I -->|Tersedia| J[Paid dan tutup paket]
-    J --> K[Kuitansi dan kode akses dua kanal]
+    J --> K[PDF lewat email dan petunjuk Cek Pesanan lewat dua kanal]
     J --> L[Jadwalkan WhatsApp per pertemuan]
     I -->|Transfer lain sah| M[Refund pending]
     M --> N[Transfer balik dan simpan bukti]
@@ -24,7 +24,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Validasi kode dan sesi pesanan] --> B[Usulan pending]
+    A[Validasi sesi pesanan kelas lunas] --> B[Usulan pending]
     B --> C{Keputusan admin}
     C -->|Tolak| D[Jadwal tetap]
     C -->|Setujui| E{Jadwal masih berlaku dan mentor bebas}

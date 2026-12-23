@@ -64,11 +64,20 @@ class DashboardService
     /** @return array<string,mixed> */
     public static function header(): array
     {
+        $queues = Order::whereIn('status', ['pending', 'refund_pending'])
+            ->selectRaw("count(case when status = 'pending' and course_package_id is not null then 1 end) as course_pending,
+                count(case when status = 'pending' and digital_product_id is not null then 1 end) as digital_pending,
+                count(case when status = 'refund_pending' and course_package_id is not null then 1 end) as course_refund,
+                count(case when status = 'refund_pending' and digital_product_id is not null then 1 end) as digital_refund")
+            ->toBase()->first();
+
         return ['badges' => [
             'perubahan-jadwal' => ScheduleChange::where('status', 'pending')->count(),
             'akses-drive' => Order::whereNotNull('digital_product_id')->where('status', 'paid')->doesntHave('invitation')->count(),
-            'verifikasi-pembayaran' => Order::where('status', 'pending')->count(),
-            'refund' => Order::where('status', 'refund_pending')->count(),
+            'verifikasi-kelas' => (int) $queues->course_pending,
+            'verifikasi-produk-digital' => (int) $queues->digital_pending,
+            'refund-kelas' => (int) $queues->course_refund,
+            'refund-produk-digital' => (int) $queues->digital_refund,
             'notifikasi' => Notification::where('status', 'failed')->count(),
         ],
             'recent' => Notification::with('order:id,order_number')->orderByRaw("case when status='failed' then 0 else 1 end")->latest('id')->limit(4)->get()->map(fn ($n) => self::notice($n, false))];
@@ -81,7 +90,8 @@ class DashboardService
             'mata-pelajaran', 'mentor', 'rekening-bank' => $this->master(),
             'paket-belajar', 'produk-digital' => $this->catalog(),
             'jadwal-belajar', 'perubahan-jadwal' => $this->schedule(),
-            'pesanan', 'verifikasi-pembayaran', 'refund', 'akses-drive' => $this->orders(),
+            'pesanan', 'pesanan-kelas', 'pesanan-produk-digital', 'verifikasi-kelas', 'verifikasi-produk-digital',
+            'refund-kelas', 'refund-produk-digital', 'akses-drive' => $this->orders(),
             'pelajar' => $this->students(),
             'notifikasi' => $this->notices(),
             '' => $this->overview(),
@@ -386,6 +396,12 @@ class DashboardService
     private function orders(): void
     {
         $q = Order::with('invitation');
+        if (str_ends_with($this->page, '-kelas')) {
+            $q->whereNotNull('course_package_id');
+        } elseif (str_ends_with($this->page, '-produk-digital')) {
+            $q->whereNotNull('digital_product_id');
+        }
+
         $drive = $this->page === 'akses-drive';
         if ($drive) {
             $q->whereNotNull('digital_product_id')->where('status', 'paid');
@@ -435,9 +451,9 @@ class DashboardService
             }
 
             return;
-        } elseif ($this->page === 'refund') {
+        } elseif (str_starts_with($this->page, 'refund-')) {
             $q->whereIn('status', ['refunded', 'refund_pending']);
-        } elseif ($this->page === 'verifikasi-pembayaran') {
+        } elseif (str_starts_with($this->page, 'verifikasi-')) {
             $q->where('status', 'pending');
         }
         $stats = ['all' => (clone $q)->count()];
@@ -456,7 +472,10 @@ class DashboardService
                 $this->data['products'] = [['id' => (string) $item->digital_product_id, 'drive' => $item->digitalProduct?->drive_url]];
             }
         } else {
-            $stats['courses'] = (clone $q)->whereNotNull('course_package_id')->count();
+            if (str_starts_with($this->page, 'verifikasi-')) {
+                $stats['buyers'] = (clone $q)->distinct()->count('customer_email');
+                $stats['banks'] = (clone $q)->distinct()->count('bank_account_id');
+            }
             foreach ((clone $q)->groupBy('status')->selectRaw('status,count(*) as n,sum(total_price) as amount')->get() as $row) {
                 $stats[$row->status] = (int) $row->getAttribute('n');
                 $stats['sum_'.$row->status] = (int) $row->getAttribute('amount');

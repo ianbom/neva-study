@@ -94,7 +94,7 @@ test('deactivation alone allows reconciliation at the original price only for an
     $order = Order::sole();
     expect($order->total_price)->toBe(1200000);
     $this->actingAs(User::factory()->create(['role' => 'admin']))
-        ->get('/dashboard?page=pesanan&id='.$order->order_number)
+        ->get('/pesanan/'.$order->order_number)
         ->assertInertia(fn (Assert $page) => $page->where('admin.banks.0.active', false)->where('admin.orders.0.priceChanged', true));
     $this->get($order->paymentProofFile->url())->assertOk();
 });
@@ -107,10 +107,10 @@ test('sold courses close new checkout but accept a second previously opened proo
     $winner = Order::sole();
     expect($winner->is_demo)->toBeTrue();
     $admin = User::factory()->create(['role' => 'admin']);
-    $this->actingAs($admin)->post('/admin/orders/'.$winner->order_number.'/review', ['decision' => 'approve', 'confirmed' => 1])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post('/pesanan/'.$winner->order_number.'/verifikasi', ['decision' => 'approve', 'confirmed' => 1])->assertSessionHasNoErrors();
     $this->get($this->url)->assertInertia(fn (Assert $page) => $page->where('course', null)->where('token', null));
     $this->post($this->url, $second)->assertRedirect(route('checkout.success'));
     $late = Order::where('status', 'pending')->sole();
-    $this->post('/admin/orders/'.$late->order_number.'/review', ['decision' => 'duplicate', 'confirmed' => 1])->assertSessionHasNoErrors();
+    $this->post('/pesanan/'.$late->order_number.'/verifikasi', ['decision' => 'duplicate', 'confirmed' => 1])->assertSessionHasNoErrors();
     expect($late->refresh()->status)->toBe('refund_pending');
 });

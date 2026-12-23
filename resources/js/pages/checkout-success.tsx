@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { instagram } from '@/components/coursiva';
 import { Button } from '@/components/ui/button';
 import { courses, digitalProducts } from '@/routes';
+import { show as orderLookup } from '@/routes/order-lookup';
 
 type Receipt = {
     number: string;
@@ -19,12 +20,9 @@ type Receipt = {
 const paymentStatus = {
     pending: [
         'Menunggu verifikasi admin',
-        'Admin telah menerima bukti pembayaranmu. Setelah pembayaran disetujui, periksa email dan WhatsApp untuk menerima kode akses jadwal.',
+        'Admin sedang memeriksa bukti pembayaranmu. Pantau email dan WhatsApp untuk kabar pesanan.',
     ],
-    paid: [
-        'Pembayaran disetujui',
-        'Periksa email dan WhatsApp untuk menerima kode akses jadwal.',
-    ],
+    paid: ['Pembayaran disetujui', 'Periksa email untuk bukti pembayaran PDF.'],
     rejected: [
         'Pembayaran ditolak',
         'Hubungi admin dengan nomor pesanan untuk menanyakan hasil pemeriksaan.',
@@ -35,7 +33,7 @@ const paymentStatus = {
     ],
     refunded: [
         'Dana dikembalikan',
-        'Admin telah mencatat pengembalian dana. Periksa rekening penerima.',
+        'Periksa email untuk bukti transfer balik dan pastikan dana masuk ke rekening penerima.',
     ],
 };
 
@@ -43,11 +41,11 @@ const digitalStatus = {
     ...paymentStatus,
     pending: [
         'Menunggu verifikasi admin',
-        'Admin akan memeriksa bukti transfer sebelum mengirim undangan Google Drive.',
+        'Admin sedang memeriksa bukti transfer. Pantau email dan WhatsApp untuk kabar pesanan.',
     ],
     paid: [
         'Menunggu undangan Drive',
-        'Pembayaran disetujui. Admin akan mengirim undangan Google Drive ke email penerima.',
+        'Periksa email untuk bukti pembayaran PDF. Admin akan mengirim undangan Google Drive ke email penerima.',
     ],
     invited: [
         'Undangan sudah dikirim',
@@ -123,7 +121,7 @@ export default function CheckoutSuccess({ receipt }: { receipt: Receipt }) {
                         <div className="flex flex-wrap justify-between gap-x-3">
                             <dt>Email penerima akses</dt>
                             <dd className="font-semibold wrap-anywhere">
-                                {receipt.email}
+                                <bdi>{receipt.email}</bdi>
                             </dd>
                         </div>
                     )}
@@ -135,8 +133,8 @@ export default function CheckoutSuccess({ receipt }: { receipt: Receipt }) {
                 )}
                 {!digital && (
                     <p>
-                        Nomor pesanan hanya untuk referensi. Kode akses jadwal
-                        diberikan setelah pembayaran disetujui.
+                        Gunakan nomor pesanan dan WhatsApp yang dipakai saat
+                        memesan untuk melihat status dan jadwal.
                     </p>
                 )}
                 {receipt.status === 'rejected' && receipt.reason && (
@@ -145,11 +143,18 @@ export default function CheckoutSuccess({ receipt }: { receipt: Receipt }) {
                     </p>
                 )}
                 <p className="text-(--student-muted)">
-                    {receipt.demo
-                        ? 'Ini pesanan simulasi. Bukti pembayaran tersimpan untuk verifikasi demo.'
-                        : nextStep}
+                    {digital && receipt.demo && 'Ini pesanan simulasi. '}
+                    {nextStep}
                 </p>
                 <div className="flex flex-wrap items-center gap-4">
+                    {!digital && (
+                        <Link
+                            href={orderLookup()}
+                            className="font-semibold underline"
+                        >
+                            Cek Pesanan
+                        </Link>
+                    )}
                     <Button
                         asChild
                         className="min-h-11 bg-(--ink) text-white hover:bg-(--student-muted)"

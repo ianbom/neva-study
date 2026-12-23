@@ -52,6 +52,11 @@ class OrderController
         return back();
     }
 
+    public function receipt(ProofRequest $request, Order $order): StreamedResponse
+    {
+        return $this->orders->receipt($order);
+    }
+
     public function file(ProofRequest $request, File $file): StreamedResponse
     {
         return $this->orders->file($file);

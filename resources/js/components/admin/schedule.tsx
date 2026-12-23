@@ -8,7 +8,14 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { slot, dateLabel, stamp, type Session, type Change } from './data';
+import {
+    slot,
+    dateLabel,
+    stamp,
+    timeRange,
+    type Session,
+    type Change,
+} from './data';
 import { SessionFields } from './catalog';
 import { go, useAdmin, useParam } from './store';
 import {
@@ -173,8 +180,7 @@ function Calendar({ rows, open }: { rows: Entry[]; open: (s: Entry) => void }) {
                         >
                             {r.name} · {r.session.title}
                             <span className="block text-muted-foreground">
-                                {r.session.start}–{r.session.end} WIB ·{' '}
-                                {r.mentor}
+                                {timeRange(r.session)} WIB · {r.mentor}
                             </span>
                         </button>
                     ))}
@@ -301,7 +307,7 @@ export function Schedule() {
                         },
                         {
                             label: 'Waktu',
-                            cell: (r) => r.session.start + '–' + r.session.end,
+                            cell: (r) => timeRange(r.session),
                             sort: (r) => r.session.start,
                         },
                         {

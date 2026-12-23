@@ -119,7 +119,7 @@ export default function TwoFactorRecoveryCodes({
                                             <div
                                                 key={index}
                                                 role="listitem"
-                                                className="select-text"
+                                                className="normal-case select-text"
                                             >
                                                 {code}
                                             </div>

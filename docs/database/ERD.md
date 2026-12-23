@@ -105,6 +105,8 @@ erDiagram
         bigint extra_student_price
         bigint total_price
         bigint payment_proof_file_id FK
+        bigint payment_receipt_file_id FK
+        boolean delivery_enabled
         datetime payment_submitted_at
         order_status status
         datetime reviewed_at
@@ -180,6 +182,7 @@ erDiagram
     course_packages |o--o{ orders : course_package_id
     digital_products |o--o{ orders : digital_product_id
     files ||--o{ orders : payment_proof_file_id
+    files |o--o{ orders : payment_receipt_file_id
     course_sessions ||--o{ schedule_changes : course_session_id
     orders ||--o{ schedule_changes : order_id
     users ||--o{ schedule_changes : old_mentor_id

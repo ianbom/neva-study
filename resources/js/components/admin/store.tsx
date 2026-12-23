@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import { toast } from 'sonner';
 import { dashboard } from '@/routes';
+import { create, edit, index, notification, show } from '@/routes/admin/pages';
 import type { Data, Notice } from './data';
 export const menus = [
     ['Utama', [['', 'Dashboard', 'layout-dashboard']]],
@@ -29,44 +30,86 @@ export const menus = [
         ],
     ],
     [
-        'Transaksi',
+        'Transaksi Kelas',
         [
-            ['pesanan', 'Semua Pesanan', 'shopping-bag'],
-            ['verifikasi-pembayaran', 'Verifikasi Pembayaran', 'checklist'],
-            ['refund', 'Refund', 'coin'],
+            ['pesanan-kelas', 'Pesanan Kelas', 'calendar-event'],
+            ['verifikasi-kelas', 'Verifikasi Kelas', 'checklist'],
+            ['refund-kelas', 'Refund Kelas', 'coin'],
+        ],
+    ],
+    [
+        'Transaksi Produk Digital',
+        [
+            [
+                'pesanan-produk-digital',
+                'Pesanan Produk Digital',
+                'shopping-bag',
+            ],
+            [
+                'verifikasi-produk-digital',
+                'Verifikasi Produk Digital',
+                'checklist',
+            ],
+            ['refund-produk-digital', 'Refund Produk Digital', 'coin'],
         ],
     ],
     ['Pelajar', [['pelajar', 'Daftar Pelajar', 'users']]],
     ['Komunikasi', [['notifikasi', 'Notifikasi', 'bell']]],
 ] as const;
-export type Page = (typeof menus)[number][1][number][0];
+export type Page = (typeof menus)[number][1][number][0] | 'pesanan';
 export const items = menus.flatMap<readonly [Page, string, string]>(
     ([, entries]) => entries,
 );
+items.push(['pesanan', 'Semua Pesanan', 'shopping-bag']);
 export function go(page: Page, extra: Record<string, string> = {}) {
-    const url = dashboard.url({ query: page ? { page, ...extra } : {} });
+    router.visit(adminUrl(page, extra));
+}
+type PageContext = {
+    page: Page;
+    action: 'create' | 'edit' | null;
+    id: string | null;
+};
 
-    router.visit(url);
+export function adminUrl(
+    page: Page,
+    { id, action, ...query }: Record<string, string | number> = {},
+): string {
+    if (!page) return dashboard.url({ query });
+    if (action === 'create') return create.url(page, { query });
+    if (action === 'edit' && id) return edit.url({ page, id }, { query });
+    if (id && page === 'notifikasi') return notification.url(id, { query });
+    if (id) return show.url({ page, id }, { query });
+    return index.url(page, { query });
 }
 type Header = { badges: Partial<Record<Page, number>>; recent: Notice[] };
 export function useAdmin() {
-    const { url, props, component } = usePage<{
+    const { url, props } = usePage<{
         admin: Data;
+        adminPage?: PageContext;
         adminHeader: Header | null;
     }>();
     const query = new URL(url, 'https://nava.test').searchParams;
-    const [page, title] =
-        items.find(([key]) => key === query.get('page')) ?? items[0];
+    const { page, action, id } = props.adminPage ?? {
+        page: '',
+        action: null,
+        id: null,
+    };
+    const title = items.find(([key]) => key === page)?.[1] ?? 'Dashboard';
     const busy = useRef(false);
     function save(
-        route: { url: string },
+        route: { url: string; method: 'post' | 'patch' },
         body: FormData | Record<string, string | number>,
         message: string,
         close?: () => void,
     ) {
         if (busy.current) return;
         busy.current = true;
-        router.post(route.url, body, {
+        const multipartPatch =
+            route.method === 'patch' && body instanceof FormData;
+        if (multipartPatch) body.set('_method', 'PATCH');
+        router.visit(route.url, {
+            method: multipartPatch ? 'post' : route.method,
+            data: body,
             preserveScroll: true,
             onSuccess: () => {
                 close?.();
@@ -86,12 +129,22 @@ export function useAdmin() {
         });
     }
     function update(fields: Record<string, string | number>) {
-        const params = { ...Object.fromEntries(query), p: 1, ...fields };
-        router.get(dashboard.url(), params, {
-            replace: true,
-            preserveScroll: true,
-            preserveState: true,
-        });
+        const params = {
+            ...Object.fromEntries(query),
+            ...(id ? { id } : {}),
+            ...(action ? { action } : {}),
+            p: 1,
+            ...fields,
+        };
+        router.get(
+            adminUrl(page, params),
+            {},
+            {
+                replace: true,
+                preserveScroll: true,
+                preserveState: true,
+            },
+        );
     }
     return {
         data: props.admin,
@@ -99,7 +152,9 @@ export function useAdmin() {
         save,
         update,
         query,
-        page: component === 'dashboard' ? page : '',
+        page,
+        action,
+        id,
         title,
     };
 }
