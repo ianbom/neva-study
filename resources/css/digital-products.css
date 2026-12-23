@@ -1,0 +1,329 @@
+/* Ukuran mengikuti lebar acuan 1122 px sampai kontainer beranda penuh. */
+.student .digital-page {
+    --edge: color-mix(in srgb, var(--ink) 68%, white);
+    --unit: min(1vw, 14.4px);
+    @media (width >= 1000px) {
+        & .digital-hero h1 {
+            transform-origin: left;
+            transform: scaleX(0.9);
+        }
+    }
+    & .digital-hero .wrap {
+        position: relative;
+        padding-block: calc(3.4 * var(--unit));
+    }
+    & .digital-hero img {
+        position: absolute;
+        bottom: 0;
+        right: 2.3%;
+        width: 46%;
+        pointer-events: none;
+        z-index: -1;
+    }
+    & .digital-hero h1 {
+        font-size: calc(6.36 * var(--unit));
+        line-height: 0.97;
+        letter-spacing: -0.025em;
+        margin: 0.1em 0 0.14em;
+        -webkit-text-stroke: 0.024em;
+    }
+    & .digital-hero p {
+        max-width: 46%;
+        font-size: calc(1.84 * var(--unit));
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        font-weight: 500;
+    }
+    & .digital-catalog {
+        font-size: calc(1.4 * var(--unit));
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        padding-block: 1.15em 1.5em;
+    }
+    & .product-tools {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 0.9em;
+    }
+    & .product-tools label {
+        display: flex;
+        align-items: center;
+        position: relative;
+        border: 1px solid var(--edge);
+        min-width: 0;
+        min-height: 2.35em;
+    }
+    & .product-tools svg {
+        width: 1.36em;
+        height: 1.36em;
+        position: absolute;
+        right: 0.85em;
+        pointer-events: none;
+    }
+    & .product-tools label:first-child svg {
+        left: 0.85em;
+    }
+    & .product-tools input,
+    & .product-tools select {
+        width: 100%;
+        height: 100%;
+        padding: 0.35em 2.5em 0.35em 0.8em;
+        appearance: none;
+        cursor: pointer;
+        text-overflow: ellipsis;
+    }
+    & .product-tools input {
+        padding-inline: 3.2em 0.8em;
+        cursor: text;
+    }
+    & .product-tools input::placeholder {
+        color: inherit;
+    }
+    & .product-pagination [aria-current] {
+        background: var(--ink);
+        color: var(--paper);
+        font-weight: 700;
+    }
+    & .product-pagination button:enabled:not([aria-current]):hover {
+        background: var(--tint);
+    }
+    & #product-list {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-block: 1px solid var(--edge);
+        padding-block: 0.8em;
+        margin-block: 1.2em 1.55em;
+    }
+    & #product-list h2 {
+        font-size: 3em;
+        -webkit-text-stroke: 0.025em;
+        letter-spacing: -0.02em;
+    }
+    & #product-list span {
+        font-size: 1.22em;
+    }
+    & .product-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.15em 1.45em;
+    }
+    & .product-ticket {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        border: 1px solid var(--edge);
+        background: var(--paper);
+        overflow-wrap: anywhere;
+    }
+    & .product-cover {
+        position: relative;
+        aspect-ratio: 16/9;
+        display: grid;
+        place-items: center;
+        background: var(--tint);
+    }
+    & .product-cover img {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+        object-position: left;
+    }
+    & .product-meta svg,
+    & .product-detail svg {
+        width: 1.2em;
+        height: 1.2em;
+        flex: none;
+    }
+    & .play-mark {
+        position: absolute;
+        width: 3.3em;
+        height: 3.3em;
+        color: white;
+        padding: 0.82em 0.7em 0.82em 0.94em;
+        background: color-mix(in srgb, var(--ink) 78%, transparent);
+        border: 1px solid white;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    & .product-copy {
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 0.54em 1.45em 1em;
+    }
+    & .product-copy p {
+        font-size: 0.9em;
+        font-weight: 600;
+    }
+    & .product-copy h3 {
+        font-size: 1.9em;
+        line-height: 0.96;
+        letter-spacing: -0.01em;
+        margin: 0.06em 0 0.3em;
+        -webkit-text-stroke: 0.012em;
+    }
+    & .product-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: auto;
+        font-size: 0.91em;
+        row-gap: 0.5em;
+    }
+    & .product-meta span {
+        display: flex;
+        gap: 0.56em;
+        align-items: center;
+        line-height: 1.15;
+    }
+    & .product-meta span + span {
+        border-left: 1px solid var(--edge);
+        margin-left: 1.1em;
+        padding-left: 1.1em;
+    }
+    & .product-price {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35em;
+        flex-wrap: wrap;
+        background: var(--tint);
+        border-top: 1px dashed var(--edge);
+        padding: 0.4em 1.45em 0.55em;
+    }
+    & .product-copy::before,
+    & .product-copy::after {
+        content: '';
+        position: absolute;
+        bottom: -0.55em;
+        left: -1px;
+        width: 0.58em;
+        height: 1.1em;
+        border: 1px solid var(--edge);
+        border-left: 0;
+        background: var(--paper);
+        border-radius: 0 1em 1em 0;
+    }
+    & .product-copy::after {
+        left: auto;
+        right: -1px;
+        rotate: 180deg;
+    }
+    & .product-price > div {
+        font-size: 0.88em;
+        line-height: 1.1;
+    }
+    & .product-price strong {
+        display: block;
+        font: 900 2.28em/0.98 var(--display);
+        letter-spacing: -0.015em;
+    }
+    & .product-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.65em;
+        padding: 0.38em 0.94em;
+        background: var(--ink);
+        color: white;
+        line-height: 1.3;
+    }
+    & .product-pagination button:focus-visible,
+    & .product-detail:focus-visible {
+        outline-color: var(--ink);
+    }
+    & .product-detail::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+    & .product-ticket:has(.product-detail:hover) .product-price {
+        background: color-mix(in srgb, var(--ink) 10%, var(--tint));
+    }
+    & .product-pagination {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.72em;
+        margin-top: 1.3em;
+    }
+    & .product-pagination button {
+        border: 1px solid var(--edge);
+        display: grid;
+        place-items: center;
+        font-size: 1.22em;
+        width: 2.05em;
+        height: 2.05em;
+    }
+    & .product-pagination svg {
+        width: 1em;
+    }
+    & .product-pagination button:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+    @media (width < 1000px) {
+        & .digital-catalog {
+            font-size: 15px;
+        }
+        & .product-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        & .product-tools {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        & .product-tools label,
+        & .product-detail,
+        & .product-pagination button {
+            min-height: 44px;
+        }
+        & .product-pagination button {
+            min-width: 44px;
+        }
+        & .digital-hero p {
+            font-size: 17px;
+        }
+    }
+    @media (width < 740px) {
+        & .digital-hero .wrap {
+            padding-block: 24px 0;
+        }
+        & .digital-hero h1 {
+            font-size: min(11.2vw, 68px);
+            margin: 0.25em 0;
+        }
+        & .digital-hero p {
+            max-width: 460px;
+            line-height: 1.35;
+            font-size: 16px;
+        }
+        & .digital-hero img {
+            position: relative;
+            width: min(100%, 420px);
+            margin: 12px auto 0;
+            right: auto;
+            display: block;
+        }
+        & .product-tools {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+        }
+        & .product-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        & #product-list h2 {
+            font-size: clamp(24px, 7.7vw, 40px);
+        }
+        & #product-list span {
+            font-size: clamp(12px, 3.2vw, 16px);
+        }
+        & .product-copy,
+        & .product-price {
+            padding-inline: 1.1em;
+        }
+    }
+}

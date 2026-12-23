@@ -48,7 +48,6 @@ erDiagram
         bigint subject_id FK
         varchar name
         text description
-        bigint image_file_id FK
         bigint base_price
         int included_students
         bigint extra_student_price
@@ -173,7 +172,6 @@ erDiagram
     files |o--o{ users : photo_file_id
     files |o--o{ subjects : image_file_id
     subjects ||--o{ course_packages : subject_id
-    files |o--o{ course_packages : image_file_id
     course_packages ||--o{ course_sessions : course_package_id
     users ||--o{ course_sessions : mentor_id
     subjects |o--o{ digital_products : subject_id

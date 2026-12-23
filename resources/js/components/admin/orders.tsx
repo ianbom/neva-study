@@ -285,6 +285,15 @@ function OrderDetail({ order: o }: { order: Order }) {
                     </Button>
                 )}
             </Header>
+            {o.status === 'pending' && bank.active === false && (
+                <p
+                    role="alert"
+                    className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+                >
+                    Rekening tujuan sudah nonaktif. Periksa mutasi pada rekening
+                    ini sebelum memutuskan pembayaran.
+                </p>
+            )}
             {o.status === 'pending' && o.priceChanged && (
                 <p role="alert" className="text-sm font-medium">
                     Harga katalog telah berubah. Cocokkan mutasi dengan nominal

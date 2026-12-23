@@ -14,7 +14,6 @@ return new class extends Migration
             $table->foreignId('subject_id')->constrained('subjects')->restrictOnDelete();
             $table->string('name', 255);
             $table->text('description')->nullable();
-            $table->foreignId('image_file_id')->nullable()->constrained('files')->restrictOnDelete();
             $table->bigInteger('base_price');
             $table->integer('included_students');
             $table->bigInteger('extra_student_price');

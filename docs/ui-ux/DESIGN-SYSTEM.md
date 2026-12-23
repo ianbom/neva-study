@@ -4,6 +4,7 @@
 
 | Elemen | Pedoman |
 |---|---|
+| Teks antarmuka | Gunakan teks siap terbit pada halaman, dialog, pratinjau, dan dokumen cetak. Jangan tampilkan label atau kalimat seperti “demo”, “simulasi”, “contoh”, atau penanda sementara sejenis. Jelaskan status dan hasil tindakan yang sebenarnya. |
 | Warna | Ambil background, foreground, primary, muted dan destructive dari tema. Gunakan teks serta ikon untuk membedakan status. |
 | Tipografi | Instrument Sans dengan fallback sistem. Teks isi 16 px, judul 24–32 px, angka nominal rata kanan pada tabel. |
 | Jarak | Kelipatan 4 px. Jarak antarfield 16 px dan antarbagian 24–32 px. |

@@ -71,10 +71,9 @@ Satu paket mencakup rangkaian pertemuan privat untuk satu kelompok. Admin menent
 | Kolom | Tipe | NULL | Ketentuan | Fungsi |
 |---|---|---|---|---|
 | `id` | bigint | Tidak | pk, increment | ID unik paket belajar. |
-| `subject_id` | bigint | Tidak | ref: > subjects.id | Mata pelajaran yang dicakup paket. |
+| `subject_id` | bigint | Tidak | ref: > subjects.id | Mata pelajaran paket sekaligus sumber gambar sampulnya. |
 | `name` | varchar(255) | Tidak | — | Nama paket yang ditampilkan kepada pemesan. |
 | `description` | text | Ya | — | Rincian materi dan fasilitas paket. |
-| `image_file_id` | bigint | Ya | ref: > files.id | Berkas gambar sampul paket. |
 | `base_price` | bigint | Tidak | check: `base_price >= 0` | Harga dasar kelompok hingga jumlah peserta yang termasuk dalam paket. |
 | `included_students` | int | Tidak | check: `included_students > 0` | Jumlah peserta yang sudah tercakup dalam harga dasar. |
 | `extra_student_price` | bigint | Tidak | check: `extra_student_price >= 0` | Biaya per peserta di atas jumlah yang termasuk dalam paket. |

@@ -392,12 +392,14 @@ function CatalogForm({ current }: { current?: Course | Product }) {
                             </div>
                         )}
                     </Card>
-                    <Card title="Media">
-                        <Upload
-                            initial={current?.image}
-                            label="Gambar sampul"
-                        />
-                    </Card>
+                    {digital && (
+                        <Card title="Media">
+                            <Upload
+                                initial={current?.image}
+                                label="Gambar sampul"
+                            />
+                        </Card>
+                    )}
                     {!digital && (
                         <Card
                             title="Daftar pertemuan"

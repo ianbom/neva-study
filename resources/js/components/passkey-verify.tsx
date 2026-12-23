@@ -14,14 +14,12 @@ type Props = {
     };
     label?: string;
     loadingLabel?: string;
-    separator?: string;
 };
 
 export default function PasskeyVerify({
     routes,
     label,
     loadingLabel,
-    separator,
 }: Props = {}) {
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
         ...(routes && {
@@ -41,6 +39,11 @@ export default function PasskeyVerify({
 
     return (
         <>
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                <Separator className="flex-1" />
+                Or continue with
+                <Separator className="flex-1" />
+            </div>
             <div className="grid gap-2">
                 <Button
                     type="button"
@@ -57,17 +60,6 @@ export default function PasskeyVerify({
                 {error && (
                     <InputError message={error} className="text-center" />
                 )}
-            </div>
-
-            <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? 'Or continue with email'}
-                    </span>
-                </div>
             </div>
         </>
     );

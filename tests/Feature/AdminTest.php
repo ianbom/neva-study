@@ -115,10 +115,14 @@ test('master records, uploads, package conflicts and adjacent sessions', functio
     $slot = ['mentor' => $m->id, 'date' => '2030-01-02', 'start' => '09:00', 'end' => '11:00', 'title' => 'Kelas'];
     $pack = ['name' => 'Kelas', 'active' => 1, 'subject' => $s->id, 'price' => 900000, 'included' => 9, 'extra' => 100000];
     $url = '/admin/catalog/paket-belajar';
+    $this->post($url, $pack + ['sessions' => [$slot], 'image' => UploadedFile::fake()->image('paket.jpg'), 'remove' => '1'])
+        ->assertSessionHasErrors(['image', 'remove']);
     $this->post($url, $pack + ['sessions' => [$slot, $slot]])->assertSessionHasErrors('start');
     expect(CoursePackage::count())->toBe(0);
     $this->post($url, $pack + ['sessions' => [$slot, ['start' => '11:00', 'end' => '12:00'] + $slot]])->assertSessionHasNoErrors();
     expect(CourseSession::count())->toBe(2);
+    $this->get('/dashboard?page=paket-belajar')
+        ->assertInertia(fn (Assert $page) => $page->where('admin.courses.0.image', $s->imageFile->url()));
     $this->post('/admin/catalog/produk-digital', ['drive' => 'https://drive.google.com.attacker.invalid/file', 'format' => 'PDF'] + $pack)->assertSessionHasErrors('drive');
 });
 

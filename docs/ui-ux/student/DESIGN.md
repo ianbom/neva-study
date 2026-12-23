@@ -1,6 +1,8 @@
 # NAVA Study | Panduan desain halaman pelajar
 
-Tiga halaman publik mengikuti [beranda Coursiva](https://coursiva.framer.website/), [Courses](https://coursiva.framer.website/courses) dan [About](https://coursiva.framer.website/about). Pertahankan logo, teks Inggris, foto, harga dolar dan susunan visual Coursiva dalam pratinjau. Gunakan palet [NAVA Study](../../NAVA_Study_Company_Profile_Website_Brief_Updated.md) dan akses akun aplikasi pada header. [Dashboard admin](../admin/DESIGN.md) memakai panduan terpisah.
+[Brief NAVA Study](../../NAVA_Study_Company_Profile_Website_Brief_Updated.md) menjadi acuan untuk isi beranda, katalog paket belajar dan halaman tentang NAVA. Gunakan bahasa Indonesia, sapaan “kamu”, logo horizontal NAVA Study serta monogram untuk ikon situs. [Coursiva](https://coursiva.framer.website/) menjadi acuan tata letak dan gerak. [Dashboard admin](../admin/DESIGN.md) memiliki panduan terpisah.
+
+Ikuti [aturan teks antarmuka](../DESIGN-SYSTEM.md). Gunakan teks siap terbit pada semua halaman dan bukti pembayaran, termasuk pratinjau. Jangan tambahkan penanda seperti “demo”, “simulasi”, atau “contoh”.
 
 ## Warna dan tipografi
 
@@ -33,29 +35,35 @@ Kontainer maksimal 1440 px di tengah. Gunakan tinggi baris 80% pada wordmark, 86
 
 ## Komponen bersama
 
-- Header melekat di atas. Logo cincin dan titik bertaut ke beranda. Urutan navigasi adalah About, Paths, Courses, Mentors, Pricing. Posisi Start learning diisi **Log in** dan **Register** untuk tamu atau **Dashboard** setelah masuk. Di bawah 1200 px, pindahkan navigasi dan akses akun ke menu yang dibuka dengan tombol 44 px.
-- Tombol utama setinggi 52 px memiliki sel teks dan sel panah diagonal terpisah. Saat disorot, latar berubah emas dengan teks ungu. Di bidang gelap, tombol awal berwarna lavender.
-- Kartu kursus berbentuk tiket. Bagian utama memuat gambar 84 px, kategori, judul, mentor, format, durasi dan level. Sobekan bergaris putus-putus memisahkan tanggal, kuota dan harga. Pada tablet dan ponsel, letakkan potongan tiket di bawah.
-- Footer ungu memuat identitas Coursiva, Learn, Company, Follow, wordmark besar, hak cipta, Privacy dan Terms. Detail kursus, Privacy dan Terms membuka situs Coursiva asli. Tautan email menggunakan aplikasi email pengunjung.
-- Contact dan Talk to an advisor membuka dialog demo lokal. Full name dan Email wajib valid. Course dan Message opsional. Tampilkan pemberitahuan sebelum dan sesudah pengiriman bahwa pesan tidak dikirim atau disimpan. Escape menutup dialog dan mengembalikan fokus.
+- Header melekat di atas dengan logo menuju beranda. Beranda, katalog dan Tentang NAVA memakai navigasi dan footer yang sama. Header menampilkan Masuk atau Dasbor sesuai sesi pengguna. Tampilkan menu ringkas di bawah 1200 px.
+- Tombol utama setinggi 52 px memiliki sel teks dan panah diagonal terpisah. Saat disorot, latar berubah emas dengan teks ungu.
+- Footer memuat navigasi, slogan **Understand More, Achieve Better.**, Instagram resmi dan akses ke dialog minat.
+- Nama dan email wajib diisi pada formulir minat. Pengunjung dapat memilih mata kuliah atau paket dari katalog saat berada di halaman paket. Jelaskan bahwa pesan tidak dikirim atau disimpan. Arahkan pendaftaran ke Instagram resmi.
 
 ## Beranda `/`
 
-1. **Hero** setinggi 820 px di desktop. Letakkan metadata di dua sudut atas dan COURSIVA di belakang potret mahasiswa 460 px. Susun headline di kiri bawah serta pengantar dan Find your path di kanan bawah. Di tablet, pindahkan teks ke kiri dan foto ke kanan. Di ponsel, urutkan wordmark, headline, pengantar, tombol, potret 300 px dan pita berjalan.
-2. **Learning Paths** menampilkan lima jalur. Pada desktop tinggi, panel menetap saat gulir memilih jalur beserta foto, deskripsi mentor, kemajuan dan tautan kategori. Sediakan tombol pemilihan langsung. Pada layar pendek gunakan panel statis, di bawah 1200 px gunakan kartu geser.
-3. **Starting soon** menampilkan empat tiket dalam dua kolom atau satu kolom di ponsel. See all courses menuju katalog.
-4. **How it works** memuat empat langkah bergambar. Di ponsel letakkan foto di atas teks.
-5. **Mentors** menampilkan lima potret. Turunkan kartu genap 72 px pada desktop. Pada layar kecil gunakan daftar geser mendatar.
-6. **Student stories** menampilkan satu foto dan kutipan aktif. Empat tombol mengganti cerita.
-7. **Pricing** memuat Single course, Full path dan Teams. Tonjolkan paket tengah dengan latar ungu. Tumpuk ketiganya di bawah 1200 px.
-8. **FAQ** menampilkan enam pertanyaan. Buka pertanyaan pertama saat dimuat dan paling banyak satu jawaban berikutnya.
-9. **Start learning** menutup halaman dengan judul besar, tombol, orbit dan tiket angkatan berisi tanggal serta indikator kursi.
+1. Letakkan tulisan NAVA STUDY di belakang potret mahasiswa, pengantar di kiri bawah, dan **Pilih mata kuliah** di kanan. Di ponsel, letakkan pengantar dan tombol sebelum foto.
+2. Tampilkan Manajemen Kuantitatif, Manajemen Keuangan, Statistika Bisnis, Akuntansi Biaya, dan Analisis Laporan Keuangan. Di desktop tinggi, jalur aktif mengikuti gulir atau pilihan pengguna. Pada layar kecil, gunakan kartu geser.
+3. Bandingkan kelas privat dan kelompok melalui dua kartu tiket. Kelompok umumnya berisi 4–10 mahasiswa.
+4. Jelaskan rangkuman, latihan soal, rekaman video dan pembahasan soal ujian sesuai program.
+5. Jelaskan asal lima tutor S1 Manajemen UNAIR, seleksi administrasi, microteaching dan penugasan sesuai bidang. Foto pembelajaran hanya ilustrasi. Tampilkan profil pribadi dan testimoni setelah tersedia materi beserta izin publikasi.
+6. Ceritakan awal NAVA pada 2023 dan tautkan ke halaman Tentang NAVA.
+7. Tampilkan FAQ dengan satu jawaban terbuka pada satu waktu.
+8. Tutup dengan cara mendaftar, informasi 3–4 pertemuan per mata kuliah serta durasi 90–120 menit per sesi. Jelaskan bahwa durasi mengikuti kesepakatan program.
 
-## Courses `/courses` dan About `/about`
+## Paket belajar `/courses` dan Tentang NAVA `/about`
 
-**Courses** memakai hero lavender dan navigasi menuju `#design`, `#development`, `#data-ai`, `#marketing`, dan `#product`. Tampilkan pengantar di kiri dan tiket di kanan, lalu susun vertikal di tablet serta ponsel. Enam kursus tersebar di lima kategori. Data & AI memiliki dua tiket. Akhiri dengan ajakan konsultasi.
+**Paket belajar** menampilkan kelas tatap muka di Surabaya. Parameter `mata_kuliah` dari beranda mengisi kolom pencarian. Gunakan gambar mata kuliah dari backend untuk sampul setiap paket dan pertahankan urutan katalog. Dialog detail memuat nama paket, jadwal WIB, dan biaya peserta. Jika paket belum tersedia, tampilkan keadaan kosong dan cara kembali ke semua mata kuliah. Arahkan pertanyaan kelas daring ke admin.
 
-**About** memakai hero ungu dengan judul dan pengantar, pita foto lebar dan tegak bergantian, serta empat angka statistik. Lanjutkan dengan linimasa 2019–2026, tiga prinsip di bidang lavender, lima mentor dan Browse courses. Linimasa menggunakan empat, dua, lalu satu kolom sesuai ukuran perangkat.
+**Tentang NAVA** menjelaskan Nurturing Academic Value & Ability, perkembangan sejak 2023, nilai belajar, tim tutor dan rencana perluasan. Sertakan sumber rekap internal NAVA serta konteks periode untuk angka layanan dan pemesanan ulang. Bedakan layanan saat ini dari rencana ekspansi.
+
+## Produk Digital `/digital-products`
+
+Gunakan navigasi, akses akun dan footer beranda. Gunakan palet ungu dan lavender beranda, termasuk menu ringkas di bawah 1200 px. Susun enam tiket per halaman dalam tiga kolom di desktop, dua di tablet dan satu di ponsel. Ambil harga, format dan sampul publik dari katalog. Jika sampul tidak tersedia, gunakan ikon format.
+
+Gunakan dropdown Jenis Produk untuk menyaring katalog. PDF dengan frasa “kumpulan soal”, “bank soal” atau “latihan soal” pada judul masuk kategori Kumpulan Soal. PDF lain masuk Modul PDF. Jangan menampilkan jumlah halaman, ukuran materi atau durasi tanpa data sumber. Dialog detail menjelaskan akses melalui undangan tanpa menampilkan tautan Drive.
+
+Tombol **Beli Sekarang** di kanan bawah dialog membuka pembayaran produk. Gunakan tata letak pembayaran kelas tanpa jumlah pelajar dan jadwal. Tampilkan email penerima undangan Drive di ringkasan.
 
 ## Gerak dan aksesibilitas
 
@@ -63,7 +71,7 @@ Gunakan animasi masuk singkat saat konten terlihat. Pita bergerak mendatar dan b
 
 ## Ketentuan perjalanan pelajar NAVA
 
-Bagian berikut mengatur fitur transaksi yang direncanakan dalam [spesifikasi halaman](../PAGE-SPECIFICATION.md) dan [aturan komponen](../COMPONENT-RULES.md). Data demo Coursiva tidak menentukan harga, ketersediaan, kebijakan pengembalian dana atau akses belajar NAVA.
+Bagian berikut mengatur fitur transaksi yang direncanakan dalam [spesifikasi halaman](../PAGE-SPECIFICATION.md) dan [aturan komponen](../COMPONENT-RULES.md). Gunakan katalog aplikasi untuk harga dan ketersediaan paket.
 
 Untuk transaksi gunakan teks `#281B30`, batas kontrol `#897590`, status berhasil `#176341`, tertunda `#774600` dan gagal `#A51D39` pada putih. Sertakan ikon dan label. Gunakan WIB dan rupiah dengan pemisah ribuan Indonesia.
 
@@ -92,7 +100,7 @@ Tampilkan sampul, judul, jenis PDF atau video, isi materi, dan harga. Minta emai
 3. Setelah bukti diterima, tampilkan **Menunggu verifikasi admin**, nomor pesanan yang dapat disalin, dan langkah berikutnya. Nomor pesanan hanya untuk referensi.
 4. Setelah kursus lunas, arahkan pelajar untuk memeriksa bukti pembayaran dan kode akses jadwal melalui email serta WhatsApp. Jika bukti ditolak, tampilkan alasan dan cara menghubungi admin.
 
-Jika rekening tidak tersedia atau paket terjual saat proses berlangsung, hentikan instruksi transfer. Untuk pelajar yang sudah mentransfer, tampilkan “Sudah transfer? Simpan buktinya dan hubungi admin. Jangan transfer lagi.”
+Jika rekening tidak tersedia atau paket sudah terjual, hentikan pembukaan checkout baru. Formulir yang dibuka sebelumnya tetap menerima bukti untuk pemeriksaan admin selama identitas rekening sama. Jika identitas berubah, tampilkan “Sudah transfer? Simpan buktinya dan hubungi admin. Jangan transfer lagi.”
 
 ### Cek dan ubah jadwal
 
@@ -105,14 +113,14 @@ Tampilkan sesi berikutnya paling atas. Dari **Ajukan perubahan**, pelajar memili
 Untuk layanan NAVA gunakan bahasa Indonesia yang ramah, profesional, dan dekat dengan mahasiswa. Sapa pembaca dengan “kamu”. Utamakan tindakan spesifik seperti **Lihat paket**, **Kirim bukti pembayaran**, dan **Ajukan perubahan**. Saat terjadi kesalahan, sebutkan masalah dan cara memperbaikinya.
 
 - Jika menampilkan 400+ kelompok, 3.000+ mahasiswa atau 90% pemesanan ulang, cantumkan sumber rekap internal NAVA dan konteks periodenya. Angka 75 kelompok berlaku untuk Semester Ganjil 2026. Hindari klaim hasil akademik.
-- Gunakan [@NAVASTUDY.ID](https://www.instagram.com/navastudy.id/) sesuai brief. Nomor WhatsApp masih sementara. Aktifkan tombol **Tanya admin** dan tautan WhatsApp setelah nomor dikonfirmasi. Selama menunggu, arahkan ke formulir minat. Email bisnis dan domain juga menunggu konfirmasi.
+- Arahkan **Tanya admin** ke Instagram resmi [@NAVASTUDY.ID](https://www.instagram.com/navastudy.id/). Nomor WhatsApp masih sementara. Aktifkan tautan WhatsApp setelah nomor dikonfirmasi. Email bisnis dan domain juga menunggu konfirmasi.
 - Tinjau kembali profil, foto, testimoni, dan informasi kontak bersama NAVA sebelum publikasi. Jangan gunakan data contoh dashboard pada halaman publik.
 
 ## Pemeriksaan sebelum rilis
 
 - [ ] Bandingkan ketiga halaman dengan acuan pada 390, 960 dan 1440 px, termasuk navigasi akun, urutan konten, potongan foto, dan tampilan di kedua sisi breakpoint.
-- [ ] Uji anchor lintas halaman, geser, tombol cerita, FAQ, menu, dialog dan kondisi gerak terbatas. Pastikan formulir demo tidak mengirim permintaan jaringan.
-- [ ] Pastikan hak penggunaan logo, foto, font dan materi Coursiva sebelum publikasi. Verifikasi semua klaim dan informasi komersial untuk layanan yang akan ditawarkan.
+- [ ] Uji anchor lintas halaman, geser, pencarian paket, FAQ, menu, dialog dan kondisi gerak terbatas. Pastikan formulir minat tidak mengirim permintaan jaringan.
+- [ ] Pastikan hak penggunaan logo, foto dan font sebelum publikasi. Verifikasi semua klaim dan informasi komersial untuk layanan yang akan ditawarkan.
 
 ### Pemeriksaan alur transaksi NAVA
 

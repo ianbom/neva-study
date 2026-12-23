@@ -210,7 +210,7 @@ class DashboardService
         }
         $q = $digital ? DigitalProduct::query() : CoursePackage::query();
         $table = $digital ? 'digital_products' : 'course_packages';
-        $q->with('imageFile')->withCount(['orders' => fn ($orders) => $orders->where('status', 'paid')]);
+        $q->with($digital ? 'imageFile' : 'subject.imageFile')->withCount(['orders' => fn ($orders) => $orders->where('status', 'paid')]);
         if (! $digital) {
             $q->withCount('sessions');
             if ($form) {
@@ -252,7 +252,7 @@ class DashboardService
             'name' => $r->name,
             'description' => $form ? $r->description : '',
             'active' => $r->is_active,
-            'image' => $r->imageFile?->url(),
+            'image' => ($r instanceof CoursePackage ? $r->subject : $r)->imageFile?->url(),
             'sales' => $r->orders_count,
             ...($r instanceof DigitalProduct ? [
                 'price' => $r->price,
@@ -394,7 +394,7 @@ class DashboardService
                 'bankAccount',
                 'refund.refundProofFile',
                 'coursePackage.sessions',
-                'coursePackage.imageFile',
+                'coursePackage.subject.imageFile',
                 'digitalProduct.imageFile',
                 'paymentProofFile',
             ])->where('order_number', $this->id)->firstOrFail();
@@ -417,6 +417,7 @@ class DashboardService
             $bank = $o->bankAccount;
             $this->data['banks'] = [[
                 'id' => (string) $bank?->id,
+                'active' => $bank?->is_active,
                 'name' => $bank?->bank_name,
                 'holder' => $bank?->account_holder,
                 'number' => $bank?->account_number,
@@ -427,7 +428,7 @@ class DashboardService
                     'id' => (string) $course->id,
                     'name' => $course->name,
                     'sessions' => $course->sessions->sortBy('session_number')->values()->map(self::session(...)),
-                    'image' => $course->imageFile?->url(),
+                    'image' => $course->subject->imageFile?->url(),
                 ]];
             } else {
                 $this->data['products'] = [['id' => (string) $o->digital_product_id, 'image' => $o->digitalProduct?->imageFile?->url()]];
@@ -599,12 +600,12 @@ class DashboardService
         }
         $counts = Order::groupBy('status')->selectRaw('status,count(*) as n')->pluck('n', 'status');
         $traffic = array_map(fn ($s) => ['name' => $s->label(), 'value' => (int) $counts->get($s->value, 0)], OrderStatus::cases());
-        $products = Order::with(['coursePackage.imageFile', 'digitalProduct.imageFile'])->where('status', 'paid')->where('reviewed_at', '>=', $month->startOfYear()->utc())->groupBy('course_package_id', 'digital_product_id')->selectRaw('course_package_id,digital_product_id,count(*) as n,sum(total_price) as gross,max(item_name) as title')->orderByDesc('gross')->orderBy('course_package_id')->orderBy('digital_product_id')->limit(5)->get()->map(fn ($o) => [
+        $products = Order::with(['coursePackage.subject.imageFile', 'digitalProduct.imageFile'])->where('status', 'paid')->where('reviewed_at', '>=', $month->startOfYear()->utc())->groupBy('course_package_id', 'digital_product_id')->selectRaw('course_package_id,digital_product_id,count(*) as n,sum(total_price) as gross,max(item_name) as title')->orderByDesc('gross')->orderBy('course_package_id')->orderBy('digital_product_id')->limit(5)->get()->map(fn ($o) => [
             $o->getAttribute('title'),
             $o->course_package_id ? 'Kursus' : 'Digital',
             (int) $o->getAttribute('n'),
             (int) $o->getAttribute('gross'),
-            $o->coursePackage?->imageFile?->url() ?? $o->digitalProduct?->imageFile?->url() ?? asset('admin/prd9.svg'),
+            $o->coursePackage?->subject->imageFile?->url() ?? $o->digitalProduct?->imageFile?->url() ?? asset('admin/prd9.svg'),
         ]);
         $orders = Order::latest()->orderByDesc('id')->limit(6)->get()->map(self::order(...));
         $events = DB::table('orders')->selectRaw("created_at as stamp,customer_name as actor,'memesan' as action,item_name as target")

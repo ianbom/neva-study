@@ -15,6 +15,9 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
             case name === 'courses':
+            case name === 'checkout':
+            case name === 'checkout-success':
+            case name === 'digital-products':
             case name === 'about':
                 return StudentLayout;
             case name.startsWith('auth/'):

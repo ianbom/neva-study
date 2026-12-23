@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations;
  * @property int $subject_id
  * @property string $name
  * @property string|null $description
- * @property int|null $image_file_id
  * @property int $base_price
  * @property int $included_students
  * @property int $extra_student_price
@@ -21,7 +20,6 @@ use Illuminate\Database\Eloquent\Relations;
     'subject_id',
     'name',
     'description',
-    'image_file_id',
     'base_price',
     'included_students',
     'extra_student_price',
@@ -34,7 +32,6 @@ class CoursePackage extends Model
     {
         return [
             'subject_id' => 'integer',
-            'image_file_id' => 'integer',
             'base_price' => 'integer',
             'included_students' => 'integer',
             'extra_student_price' => 'integer',
@@ -64,11 +61,5 @@ class CoursePackage extends Model
     public function subject(): Relations\BelongsTo
     {
         return $this->belongsTo(Subject::class, 'subject_id');
-    }
-
-    /** @return Relations\BelongsTo<File,$this> */
-    public function imageFile(): Relations\BelongsTo
-    {
-        return $this->belongsTo(File::class, 'image_file_id');
     }
 }

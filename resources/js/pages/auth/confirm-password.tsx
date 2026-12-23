@@ -16,16 +16,6 @@ export default function ConfirmPassword() {
         <>
             <Head title="Confirm password" />
 
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
-            />
-
             <Form {...store.form()} resetOnSuccess={['password']}>
                 {({ processing, errors }) => (
                     <div className="space-y-6">
@@ -55,6 +45,15 @@ export default function ConfirmPassword() {
                     </div>
                 )}
             </Form>
+
+            <PasskeyVerify
+                routes={{
+                    options: confirmOptions(),
+                    submit: confirmStore(),
+                }}
+                label="Confirm with passkey"
+                loadingLabel="Confirming..."
+            />
         </>
     );
 }

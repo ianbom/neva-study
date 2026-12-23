@@ -61,6 +61,8 @@ class CatalogRequest extends StudyRequest
                 'format' => 'required|in:PDF,Video',
             ],
             'paket-belajar' => [
+                'image' => 'missing',
+                'remove' => 'missing',
                 'price' => $price,
                 'subject' => 'bail|required|integer|min:1|exists:subjects,id',
                 'included' => 'bail|required|integer|between:1,9999',
@@ -108,6 +110,8 @@ class CatalogRequest extends StudyRequest
     {
         return [
             ...parent::messages(),
+            'image.missing' => 'Ubah gambar paket melalui menu Mata Pelajaran.',
+            'remove.missing' => 'Hapus gambar paket melalui menu Mata Pelajaran.',
             'price.max' => 'Harga maksimal Rp999.999.999.999.',
             'extra.max' => 'Biaya tambahan per peserta maksimal Rp999.999.999.999.',
             ...SessionRequest::errors('sessions.*.'),

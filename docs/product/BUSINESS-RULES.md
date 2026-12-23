@@ -8,7 +8,7 @@ Satu transaksi mencakup satu paket privat atau satu produk digital. Harga berasa
 
 Paket Statistika 22–25 Desember mencakup empat sesi. Kelompok 1–9 orang membayar Rp900.000, 10 orang Rp1.000.000, 12 orang Rp1.200.000. Catat nama, email, WhatsApp dan jumlah peserta saja. Pembelian digital menggunakan nama dan email, WhatsApp opsional.
 
-Pilih satu rekening aktif. Jika rekening berubah atau paket terjual setelah transfer, pertahankan bukti di sisi pembeli dan arahkan ke admin untuk mencocokkan mutasi sebelum mencoba lagi. Jangan meminta transfer kedua. Nonaktifkan rekening terpakai tanpa menimpa identitasnya. Untuk kasus rekening lama yang sudah nonaktif saat bukti dikirim, prosedur pencatatan pengecualian masih perlu diputuskan.
+Pilih satu rekening aktif. Bila paket terjual atau rekening dinonaktifkan selama transfer, formulir lama yang sah tetap menerima bukti sebagai pending selama bank, nomor, dan pemilik rekening sama. Admin memeriksa mutasi dan kemungkinan refund. Jika identitas rekening berubah, hentikan pengiriman dan minta pemesan menyimpan bukti serta menghubungi admin. Jangan meminta transfer kedua. Rekening contoh hanya untuk simulasi tanpa pengiriman notifikasi nyata.
 
 ## Keputusan pembayaran · NS-05–07, NS-12
 

@@ -1,21 +1,33 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Action, Contact, email } from '@/components/coursiva';
-import { about, courses, dashboard, home, login } from '@/routes';
+import { Action, Contact, instagram } from '@/components/coursiva';
+import {
+    about,
+    courses,
+    dashboard,
+    digitalProducts,
+    home,
+    login,
+} from '@/routes';
 import '../../css/student.css';
 
 function Logo() {
     return (
-        <Link className="brand" href={home()} aria-label="Coursiva home">
-            <span />
-            Coursiva
+        <Link className="brand" href={home()} aria-label="NAVA Study, beranda">
+            <img
+                src="/logo/logo-horizontal.webp"
+                alt="NAVA Study"
+                width="600"
+                height="174"
+            />
         </Link>
     );
 }
 
 function Navigation() {
-    const user = usePage().props.auth.user;
+    const { component, props } = usePage();
+    const user = props.auth.user;
     const [open, setOpen] = useState(false);
     return (
         <header
@@ -30,7 +42,7 @@ function Navigation() {
             <Logo />
             <button
                 type="button"
-                aria-label={open ? 'Close menu' : 'Open menu'}
+                aria-label={open ? 'Tutup menu' : 'Buka menu'}
                 id="menu-toggle"
                 aria-expanded={open}
                 aria-controls="student-menu"
@@ -45,20 +57,28 @@ function Navigation() {
                     if ((e.target as Element).closest('a')) setOpen(false);
                 }}
             >
-                <nav aria-label="Main">
-                    <Link href={about()}>About</Link>
-                    <a href={home.url() + '#paths'}>Paths</a>
-                    <Link href={courses()}>Courses</Link>
-                    <a href={home.url() + '#mentors'}>Mentors</a>
-                    <a href={home.url() + '#pricing'}>Pricing</a>
+                <nav aria-label="Utama">
+                    <Link href={about()}>Tentang NAVA</Link>
+                    <a href={home.url() + '#paths'}>Mata kuliah</a>
+                    <Link href={courses()}>Paket belajar</Link>
+                    <Link
+                        href={digitalProducts()}
+                        aria-current={
+                            component === 'digital-products'
+                                ? 'page'
+                                : undefined
+                        }
+                    >
+                        Produk Digital
+                    </Link>
+                    <a href={home.url() + '#mentors'}>Tutor</a>
+                    <a href={home.url() + '#faq'}>FAQ</a>
                 </nav>
                 <div className="accounts">
                     {user ? (
-                        <Action href={dashboard.url()}>Dashboard</Action>
+                        <Action href={dashboard.url()}>Dasbor</Action>
                     ) : (
-                        <>
-                            <Link href={login()}>Log in</Link>
-                        </>
+                        <Action href={login.url()}>Masuk</Action>
                     )}
                 </div>
             </div>
@@ -74,48 +94,40 @@ function Footer() {
                     <div>
                         <Logo />
                         <p>
-                            Live, mentor-led courses in design, code, data,
-                            marketing and product.
+                            Pendampingan mata kuliah untuk mahasiswa S1
+                            Manajemen, di Surabaya dan secara daring di seluruh
+                            Indonesia.
                         </p>
-                        <a href={email}>hello@coursiva.com</a>
+                        <a href={instagram}>@NAVASTUDY.ID</a>
                     </div>
-                    <nav aria-label="Footer">
+                    <nav aria-label="Navigasi bawah">
                         <div>
-                            <small>Learn</small>
-                            <a href={home.url() + '#paths'}>Paths</a>
-                            <Link href={courses()}>Courses</Link>
-                            <a href={home.url() + '#how'}>How it works</a>
-                            <a href={home.url() + '#pricing'}>Pricing</a>
+                            <small>Belajar</small>
+                            <a href={home.url() + '#paths'}>Mata kuliah</a>
+                            <Link href={courses()}>Paket belajar</Link>
+                            <Link href={digitalProducts()}>Produk Digital</Link>
+                            <a href={home.url() + '#courses'}>Pilihan kelas</a>
+                            <a href={home.url() + '#how'}>Fasilitas belajar</a>
                         </div>
                         <div>
-                            <small>Company</small>
-                            <Link href={about()}>About</Link>
-                            <a href={home.url() + '#stories'}>Stories</a>
+                            <small>NAVA Study</small>
+                            <Link href={about()}>Tentang NAVA</Link>
+                            <a href={home.url() + '#mentors'}>Tutor</a>
                             <a href={home.url() + '#faq'}>FAQ</a>
-                            <Contact />
                         </div>
                         <div>
-                            <small>Follow</small>
-                            <a href="https://www.instagram.com/">Instagram</a>
-                            <a href="https://www.linkedin.com/">LinkedIn</a>
-                            <a href="https://www.youtube.com/">YouTube</a>
-                            <a href="https://x.com/">X</a>
+                            <small>Kontak</small>
+                            <a href={instagram}>Instagram</a>
+                            <Contact />
                         </div>
                     </nav>
                 </div>
                 <div className="wordmark" aria-hidden="true">
-                    COURSIVA
+                    NAVA STUDY
                 </div>
                 <div className="legal">
-                    <span>© 2026 Coursiva. All rights reserved.</span>
-                    <div className="flex gap-6">
-                        <a href="https://coursiva.framer.website/privacy">
-                            Privacy
-                        </a>
-                        <a href="https://coursiva.framer.website/terms">
-                            Terms
-                        </a>
-                    </div>
+                    <span>© 2026 NAVA Study</span>
+                    <span lang="en">Understand More, Achieve Better.</span>
                 </div>
             </div>
         </footer>
@@ -140,7 +152,14 @@ export default function StudentLayout({ children }: { children: ReactNode }) {
         return () => observer.disconnect();
     }, [component]);
     return (
-        <div className="student" lang="en">
+        <div className="student" lang="id">
+            <Head>
+                <link
+                    rel="icon"
+                    type="image/webp"
+                    href="/logo/monogram-berwarna.webp"
+                />
+            </Head>
             <Navigation key={component} />
             <main>{children}</main>
             <Footer />

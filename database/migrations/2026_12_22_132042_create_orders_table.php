@@ -25,6 +25,7 @@ return new class extends Migration
             $table->bigInteger('extra_student_price')->nullable();
             $table->bigInteger('total_price');
             $table->foreignId('payment_proof_file_id')->constrained('files')->restrictOnDelete();
+            $table->foreignId('payment_receipt_file_id')->nullable()->constrained('files')->restrictOnDelete();
             $table->dateTime('payment_submitted_at');
             $table->enum('status', ['pending', 'paid', 'rejected', 'refund_pending', 'refunded'])->default('pending');
             $table->dateTime('reviewed_at')->nullable();

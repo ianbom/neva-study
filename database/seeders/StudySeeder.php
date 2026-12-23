@@ -131,7 +131,6 @@ class StudySeeder extends Seeder
                     'base_price' => 900000 + $a * 50000,
                     'included_students' => 9,
                     'extra_student_price' => 100000,
-                    'image_file_id' => $pictures[$a]->id,
                     'is_active' => $a !== 11,
                 ]);
                 for ($j = 0; $j < 4; $j++) {

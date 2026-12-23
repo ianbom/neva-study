@@ -5,7 +5,11 @@
 | Metode dan jalur usulan | Akses | Masukan | Hasil sukses |
 |---|---|---|---|
 | GET /, /paket/{id}, /produk/{id} | Publik | ID katalog | Halaman, harga, jadwal paket dan rekening aktif saat pembayaran |
-| POST /pesanan | Publik, multipart | Satu ID item, bank_account_id, nama, email, bukti, jumlah dan WhatsApp jika kursus | Redirect ke konfirmasi pending dengan nomor referensi |
+| GET /courses/{course}/checkout | Publik | ID paket tersedia | Formulir, jadwal, tarif, rekening aktif dan token sesi |
+| POST /courses/{course}/checkout | Publik, multipart | token, name, whatsapp, email, students, bank_account_id, image (JPG, PNG atau WebP hingga 5 MB) | Satu pesanan pending per formulir, redirect ke konfirmasi |
+| GET /digital-products/{product}/checkout | Publik | ID produk tersedia | Produk, harga, rekening aktif dan token sesi |
+| POST /digital-products/{product}/checkout | Publik, multipart | token, name, email, whatsapp (opsional), bank_account_id, image (JPG, PNG atau WebP hingga 5 MB) | Satu pesanan pending per formulir, redirect ke konfirmasi |
+| GET /checkout/success | Sesi pemesan | Pesanan terakhir dari sesi | Nomor referensi, nama paket atau produk, total, status dan penanda simulasi. Untuk produk digital juga ada email penerima, status undangan dan alasan penolakan bila ada. |
 | POST /jadwal/akses | Publik terbatas | Kode acak melalui body | Sesi akses terbatas ke pesanan lunas dan redirect ke jadwal |
 | GET /jadwal | Sesi pemesan | Identitas pesanan dari sesi | Daftar pertemuan milik pemesan |
 | POST /jadwal/{id}/perubahan | Sesi pemesan | Awal, akhir dan alasan | Redirect dengan pengajuan pending |

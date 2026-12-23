@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
@@ -8,9 +8,9 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { paths, catalog } from './coursiva-data';
+import { paths } from './coursiva-data';
 
-export const email = 'mailto:hello@coursiva.com';
+export const instagram = 'https://www.instagram.com/navastudy.id/';
 export function Action({
     href,
     children,
@@ -24,7 +24,7 @@ export function Action({
             <ArrowUpRight aria-hidden="true" />
         </>
     );
-    return href.includes('#') || href.startsWith('mailto:') ? (
+    return href.includes('#') || href.startsWith('https:') ? (
         <a className="action" href={href}>
             {content}
         </a>
@@ -37,22 +37,34 @@ export function Action({
 
 export function Contact({ advisor = false }: { advisor?: boolean }) {
     const [submitted, setSubmitted] = useState(false);
+    const { component, props } = usePage<{
+        courses?: { id: number; name: string }[];
+    }>();
+    const isCatalog = component === 'courses';
+    const options = isCatalog ? (props.courses ?? []) : paths;
     return (
         <Dialog onOpenChange={() => setSubmitted(false)}>
             <DialogTrigger className={advisor ? 'action' : ''}>
                 {advisor ? (
                     <>
-                        <span>Talk to an advisor</span>
+                        <span>
+                            {isCatalog ? 'Tanya soal paket' : 'Formulir minat'}
+                        </span>
                         <ArrowUpRight aria-hidden="true" />
                     </>
                 ) : (
-                    'Contact'
+                    'Hubungi admin'
                 )}
             </DialogTrigger>
-            <DialogContent className="student-contact" lang="en">
-                <DialogTitle>Save a seat.</DialogTitle>
+            <DialogContent className="student-contact" lang="id">
+                <DialogTitle>Minat belajar</DialogTitle>
                 <DialogDescription>
-                    Demo only. Your message won’t be sent or saved.
+                    Formulir demo ini tidak mengirim atau menyimpan pesan. Untuk
+                    mendaftar, hubungi{' '}
+                    <a className="underline" href={instagram}>
+                        @NAVASTUDY.ID
+                    </a>{' '}
+                    di Instagram.
                 </DialogDescription>
                 <form
                     onSubmit={(e) => {
@@ -62,13 +74,8 @@ export function Contact({ advisor = false }: { advisor?: boolean }) {
                     onChange={() => setSubmitted(false)}
                 >
                     <label>
-                        Full name *
-                        <input
-                            required
-                            pattern=".*\S.*"
-                            autoComplete="name"
-                            placeholder="Jane Doe"
-                        />
+                        Nama lengkap *
+                        <input required pattern=".*\S.*" autoComplete="name" />
                     </label>
                     <label>
                         Email *
@@ -76,34 +83,36 @@ export function Contact({ advisor = false }: { advisor?: boolean }) {
                             required
                             type="email"
                             autoComplete="email"
-                            placeholder="jane@example.com"
+                            placeholder="nama@contoh.id"
                         />
                     </label>
                     <label>
-                        Course
+                        {isCatalog ? 'Paket belajar' : 'Mata kuliah'}
                         <select>
-                            <option>Not sure yet</option>
-                            {catalog.map((course) => (
-                                <option key={course.slug}>
-                                    {course.title}
+                            <option>Belum menentukan</option>
+                            {options.map((item) => (
+                                <option
+                                    key={'id' in item ? item.id : item.name}
+                                >
+                                    {item.name}
                                 </option>
                             ))}
                         </select>
                     </label>
                     <label>
-                        Message
+                        Pesan
                         <textarea
                             rows={3}
-                            placeholder="What do you do today, and where do you want to be?"
+                            placeholder="Ceritakan materi yang ingin kamu bahas dan pilihan kelasmu."
                         />
                     </label>
                     <button className="action" type="submit">
-                        <span>Send message</span>
+                        <span>Coba kirim pesan</span>
                         <ArrowUpRight aria-hidden="true" />
                     </button>
                     <p role="status">
                         {submitted &&
-                            'Demo complete. No message was sent or saved.'}
+                            'Demo selesai. Pesan tidak dikirim atau disimpan.'}
                     </p>
                 </form>
             </DialogContent>
@@ -131,87 +140,49 @@ export function Heading({
     );
 }
 
-export function Course({ course }: { course: (typeof catalog)[number] }) {
-    return (
-        <a
-            className="course reveal"
-            href={'https://coursiva.framer.website/courses/' + course.slug}
-        >
-            <div className="course-main">
-                <div className="flex items-center gap-4">
-                    <img
-                        loading="lazy"
-                        src={'/coursiva/' + course.slug + '.jpg'}
-                        alt=""
-                        width="84"
-                        height="84"
-                    />
-                    <div>
-                        <small>{course.category}</small>
-                        <h3>{course.title}</h3>
-                        <p>{course.mentor}</p>
-                    </div>
-                </div>
-                <small className="flex flex-wrap gap-x-3">
-                    <span>{course.mode}</span>
-                    <span>{course.length}</span>
-                    <span>{course.level}</span>
-                </small>
-            </div>
-            <div className="stub">
-                <div>
-                    <small>Starts</small>
-                    <b>{course.date}</b>
-                </div>
-                <div>
-                    <p>{course.seats}</p>
-                    <h3>{course.price}</h3>
-                </div>
-            </div>
-        </a>
-    );
-}
-
-export function Mentors({ aboutPage = false }: { aboutPage?: boolean }) {
+export function Mentors() {
     return (
         <section className="dark-panel" id="mentors">
             <div className="wrap block-space">
-                {aboutPage ? (
-                    <Heading
-                        label="[The team]"
-                        title="The people behind the paths."
-                    />
-                ) : (
-                    <Heading
-                        label="[05] Mentors"
-                        title="Learn from people who still do the work."
-                        intro="Every mentor still works in the field. They run your live sessions and review your work."
-                    />
-                )}
+                <Heading
+                    label="[Tim tutor]"
+                    title="Cara NAVA memilih tutor"
+                    intro="Lima tutor aktif NAVA berasal dari S1 Manajemen Universitas Airlangga. Setiap tutor mengajar sesuai bidang yang dikuasainya."
+                />
                 <div
                     className="mentors scroll-row"
                     role="region"
-                    aria-label="Mentors"
+                    aria-label="Seleksi dan penugasan tutor"
                     tabIndex={0}
                 >
-                    {paths.map((path) => (
-                        <article key={path.id} className="reveal">
+                    {[
+                        [
+                            'design',
+                            'Seleksi administrasi',
+                            'Tim NAVA meninjau informasi dan kelengkapan berkas calon tutor.',
+                        ],
+                        [
+                            'presentation',
+                            'Praktik mengajar',
+                            'Lewat microteaching, tim menilai cara calon tutor menjelaskan materi.',
+                        ],
+                        [
+                            'marketing',
+                            'Penugasan tutor',
+                            'NAVA mencocokkan mata kuliah yang kamu pilih dengan keahlian tutor.',
+                        ],
+                    ].map(([image, title, body], i) => (
+                        <article key={title} className="reveal">
                             <div className="overflow-hidden">
                                 <img
                                     loading="lazy"
-                                    src={
-                                        '/coursiva/' +
-                                        path.mentor
-                                            .split(' ')[0]
-                                            .toLowerCase() +
-                                        '.jpg'
-                                    }
-                                    alt={path.mentor}
+                                    src={'/coursiva/' + image + '.jpg'}
+                                    alt=""
                                 />
                             </div>
-                            <small>[{path.name}]</small>
-                            <h3>{path.mentor}</h3>
-                            <p>{path.role}</p>
+                            <small>[0{i + 1}]</small>
+                            <h3>{title}</h3>
+                            <p>{body}</p>
                         </article>
                     ))}
                 </div>
